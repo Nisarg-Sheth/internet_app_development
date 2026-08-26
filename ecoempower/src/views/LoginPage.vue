@@ -1,17 +1,24 @@
 <template>
-  <div class="login-page">
-    <h1>Login</h1>
-    <form @submit.prevent="handleLogin">
-      <div>
-        <label for="username">Username:</label>
-        <input id="username" v-model="formData.username" type="text" />
+  <div class="login-page d-flex justify-content-center align-items-center" style="min-height: 70vh;">
+    <div class="card shadow" style="width: 100%; max-width: 400px;">
+      <div class="card-body p-4">
+        <h2 class="card-title text-center mb-4">Login</h2>
+        <form @submit.prevent="handleLogin">
+          <div class="mb-3">
+            <label for="username" class="form-label">Username</label>
+            <input id="username" v-model="formData.username" type="text" class="form-control" placeholder="Enter username" />
+          </div>
+          <div class="mb-4">
+            <label for="password" class="form-label">Password</label>
+            <input id="password" v-model="formData.password" type="password" class="form-control" placeholder="Enter password" />
+          </div>
+          <button type="submit" class="btn btn-primary w-100">Submit</button>
+        </form>
+        <div class="text-center mt-3">
+          <small class="text-muted">Don't have an account? <a href="#">Register here</a></small>
+        </div>
       </div>
-      <div>
-        <label for="password">Password:</label>
-        <input id="password" v-model="formData.password" type="password" />
-      </div>
-      <button type="submit">Submit</button>
-    </form>
+    </div>
   </div>
 </template>
 
