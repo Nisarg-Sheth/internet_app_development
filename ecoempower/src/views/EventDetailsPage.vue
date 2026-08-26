@@ -19,6 +19,24 @@
       </div>
       <button type="submit">Subscribe</button>
     </form>
+    <hr />
+    
+    <h2>Contact Counsellor</h2>
+    <form @submit.prevent="handleContact">
+      <div>
+        <label for="contact-name">Name:</label>
+        <input id="contact-name" v-model="contactForm.name" type="text" />
+      </div>
+      <div>
+        <label for="contact-email">Email:</label>
+        <input id="contact-email" v-model="contactForm.email" type="email" />
+      </div>
+      <div>
+        <label for="contact-message">Message:</label>
+        <textarea id="contact-message" v-model="contactForm.message" rows="4"></textarea>
+      </div>
+      <button type="submit">Send Message</button>
+    </form>
   </div>
 </template>
 
@@ -37,8 +55,18 @@ const emailForm = ref({
   notify: false
 })
 
+const contactForm = ref({
+  name: '',
+  email: '',
+  message: ''
+})
+
 const handleSubscribe = () => {
   console.log('Subscribed with:', emailForm.value)
+}
+
+const handleContact = () => {
+  console.log('Contact form submitted:', contactForm.value)
 }
 </script>
 
