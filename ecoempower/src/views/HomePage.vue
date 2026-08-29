@@ -7,7 +7,7 @@
         <p class="col-12 col-sm-10 col-md-8 col-lg-8 col-xl-6 col-xxl-6 mx-auto fs-4">
           Turn your eco-anxiety into local action and empowerment. Connect with youth climate action events and peer support groups right in your neighborhood.
         </p>
-        <router-link to="/event" class="btn btn-primary btn-lg mt-3">Find Local Action</router-link>
+        <router-link to="/login" class="btn btn-primary btn-lg mt-3">Find Local Action</router-link>
       </div>
     </div>
 
