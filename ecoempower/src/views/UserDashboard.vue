@@ -7,7 +7,7 @@
     
     <div class="row">
       <!-- Registered Activities -->
-      <div class="col-md-6 mb-4">
+      <div class="col-12 col-sm-12 col-md-6 col-lg-6 col-xl-6 col-xxl-6 mb-4">
         <div class="card shadow-sm h-100 border-primary">
           <div class="card-header bg-primary text-white">
             <h5 class="mb-0"><i class="bi bi-calendar-check"></i> Registered Activities</h5>
@@ -30,7 +30,7 @@
       </div>
       
       <!-- My Impact -->
-      <div class="col-md-6 mb-4">
+      <div class="col-12 col-sm-12 col-md-6 col-lg-6 col-xl-6 col-xxl-6 mb-4">
         <div class="card shadow-sm h-100 border-success">
           <div class="card-header bg-success text-white">
             <h5 class="mb-0"><i class="bi bi-tree"></i> My Impact</h5>

@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import LoginPage from '../views/LoginPage.vue'
 import AdminDashboard from '../views/AdminDashboard.vue'
+import EventsListPage from '../views/EventsListPage.vue'
 import EventDetailsPage from '../views/EventDetailsPage.vue'
 
 import HomePage from '../views/HomePage.vue'
@@ -35,6 +36,11 @@ const routes = [
   },
   {
     path: '/event',
+    name: 'EventsList',
+    component: EventsListPage
+  },
+  {
+    path: '/event/:id',
     name: 'EventDetails',
     component: EventDetailsPage
   }
