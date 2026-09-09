@@ -5,48 +5,62 @@
       <button class="btn btn-outline-primary btn-sm">Export Data</button>
     </div>
     
-    <div class="row">
+    <div class="admin-panels">
       <!-- Lists Section -->
-      <div class="col-12 col-sm-12 col-md-12 col-lg-8 col-xl-8 col-xxl-8 mb-4">
+      <div class="panel-lists mb-4">
+        <!-- Wellness Circles -->
         <div class="card mb-4 shadow-sm">
           <div class="card-header bg-white">
             <h5 class="card-title mb-0">Manage Wellness Circles</h5>
           </div>
-          <ul class="list-group list-group-flush">
-            <li class="list-group-item d-flex justify-content-between align-items-center" v-for="circle in store.state.wellnessCircles" :key="circle.id">
-              <div>
-                <strong>{{ circle.name }}</strong><br>
-                <small class="text-muted"><i class="bi bi-geo-alt"></i> {{ circle.location }}</small>
-              </div>
-              <button class="btn btn-sm btn-danger" @click="store.removeWellnessCircle(circle.id)">Remove</button>
-            </li>
-          </ul>
-          <div class="card-body text-center text-muted" v-if="store.state.wellnessCircles.length === 0">
-            No wellness circles available.
-          </div>
+          <DataTable :value="store.state.wellnessCircles" paginator :rows="5" dataKey="id"
+              v-model:filters="filtersCircles" :globalFilterFields="['name', 'location']" class="p-datatable-sm">
+              <template #header>
+                  <div class="d-flex justify-content-end">
+                      <input v-model="filtersCircles['global'].value" type="text" class="form-control w-auto" placeholder="Search Circles..." />
+                  </div>
+              </template>
+              <template #empty> No wellness circles found. </template>
+              
+              <Column field="name" header="Name" sortable></Column>
+              <Column field="location" header="Location" sortable></Column>
+              <Column header="Action">
+                  <template #body="slotProps">
+                      <button class="btn btn-sm btn-danger" @click="confirmRemoveCircle(slotProps.data.id)">Remove</button>
+                  </template>
+              </Column>
+          </DataTable>
         </div>
 
+        <!-- Youth Events -->
         <div class="card shadow-sm mb-4">
           <div class="card-header bg-white">
             <h5 class="card-title mb-0">Manage Youth Events</h5>
           </div>
-          <ul class="list-group list-group-flush">
-            <li class="list-group-item d-flex justify-content-between align-items-center" v-for="event in store.state.youthEvents" :key="event.id">
-              <div>
-                <strong>{{ event.title }}</strong><br>
-                <small class="text-muted">{{ event.date }} - {{ event.location }} (Capacity: {{ event.capacity }})</small>
-              </div>
-              <button class="btn btn-sm btn-danger" @click="store.removeYouthEvent(event.id)">Remove</button>
-            </li>
-          </ul>
-          <div class="card-body text-center text-muted" v-if="store.state.youthEvents.length === 0">
-            No youth events available.
-          </div>
+          <DataTable :value="store.state.youthEvents" paginator :rows="5" dataKey="id"
+              v-model:filters="filtersEvents" :globalFilterFields="['title', 'location', 'date']" class="p-datatable-sm">
+              <template #header>
+                  <div class="d-flex justify-content-end">
+                      <input v-model="filtersEvents['global'].value" type="text" class="form-control w-auto" placeholder="Search Events..." />
+                  </div>
+              </template>
+              <template #empty> No youth events found. </template>
+              
+              <Column field="title" header="Title" sortable></Column>
+              <Column field="date" header="Date" sortable></Column>
+              <Column field="location" header="Location" sortable></Column>
+              <Column field="capacity" header="Capacity" sortable></Column>
+              <Column header="Action">
+                  <template #body="slotProps">
+                      <button class="btn btn-sm btn-danger" @click="confirmRemoveEvent(slotProps.data.id)">Remove</button>
+                  </template>
+              </Column>
+          </DataTable>
         </div>
       </div>
       
       <!-- Add Form Section -->
-      <div class="col-12 col-sm-12 col-md-12 col-lg-4 col-xl-4 col-xxl-4">
+      <div class="panel-form">
         <div class="card shadow-sm sticky-top" style="top: 20px;">
           <div class="card-header bg-primary text-white">
             <h5 class="card-title mb-0">Add New Activity</h5>
@@ -74,9 +88,9 @@
                 <div v-if="errors.capacity" class="text-danger mt-1 small">{{ errors.capacity }}</div>
               </div>
               <div class="mb-3">
-                <label for="activityDescription" class="form-label">Description</label>
-                <textarea class="form-control" id="activityDescription" rows="3" v-model="newActivity.description" @blur="() => validateDescription(true)" @input="() => validateDescription(false)"></textarea>
-                <div v-if="errors.description" class="text-danger mt-1 small">{{ errors.description }}</div>
+                <label for="activityDescription" class="form-label">Description (Optional)</label>
+                <textarea class="form-control" id="activityDescription" rows="3" v-model="newActivity.description"></textarea>
+                <!-- Description is optional, no validation errors -->
               </div>
               <button type="submit" class="btn btn-primary w-100">Add Activity</button>
             </form>
@@ -90,8 +104,31 @@
 <script setup>
 import { ref } from 'vue'
 import { useStore } from '../services/store'
+import DataTable from 'primevue/datatable'
+import Column from 'primevue/column'
+import { FilterMatchMode } from '@primevue/core/api'
 
 const store = useStore()
+
+const filtersCircles = ref({
+    global: { value: null, matchMode: FilterMatchMode.CONTAINS }
+})
+
+const filtersEvents = ref({
+    global: { value: null, matchMode: FilterMatchMode.CONTAINS }
+})
+
+const confirmRemoveCircle = (id) => {
+    if (window.confirm("Are you sure you want to delete this option?")) {
+        store.removeWellnessCircle(id)
+    }
+}
+
+const confirmRemoveEvent = (id) => {
+    if (window.confirm("Are you sure you want to delete this option?")) {
+        store.removeYouthEvent(id)
+    }
+}
 
 const newActivity = ref({
   title: '',
@@ -154,33 +191,19 @@ const validateCapacity = (blur) => {
   }
 }
 
-const validateDescription = (blur) => {
-  if (blur || newActivity.value.description !== '') {
-    if (newActivity.value.description.trim() === '') {
-      errors.value.description = 'Description is required.'
-    } else if (newActivity.value.description.length < 10) {
-      errors.value.description = 'Description must be at least 10 characters.'
-    } else {
-      errors.value.description = ''
-    }
-  }
-}
-
 const submitForm = () => {
   validateTitle(true)
   validateDate(true)
   validateLocation(true)
   validateCapacity(true)
-  validateDescription(true)
   
-  if (!errors.value.title && !errors.value.date && !errors.value.location && !errors.value.capacity && !errors.value.description) {
+  if (!errors.value.title && !errors.value.date && !errors.value.location && !errors.value.capacity) {
     const activity = {
       id: Date.now(),
       ...newActivity.value
     }
     
     store.addYouthEvent(activity)
-    console.log('Added new activity to store:', activity)
     
     // Reset form
     newActivity.value = {
@@ -197,4 +220,20 @@ const submitForm = () => {
 </script>
 
 <style scoped>
+/* By default stacked on mobile, but at >1200px (xl) use flex row */
+@media (min-width: 1200px) {
+  .admin-panels {
+    display: flex;
+    flex-direction: row;
+    gap: 1.5rem;
+  }
+  .panel-lists {
+    flex: 2;
+    min-width: 0;
+  }
+  .panel-form {
+    flex: 1;
+    min-width: 0;
+  }
+}
 </style>

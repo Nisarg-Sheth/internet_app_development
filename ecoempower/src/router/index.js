@@ -12,43 +12,114 @@ const routes = [
   {
     path: '/',
     name: 'Home',
-    component: HomePage
+    component: HomePage,
   },
   {
     path: '/login',
     name: 'Login',
-    component: LoginPage
+    component: LoginPage,
+  },
+  {
+    path: '/register',
+    name: 'Register',
+    component: () => import('../views/RegisterPage.vue'),
   },
   {
     path: '/admin',
     name: 'AdminDashboard',
-    component: AdminDashboard
+    component: AdminDashboard,
+    meta: { requiresAuth: true, role: 'admin' }
   },
   {
     path: '/dashboard',
     name: 'UserDashboard',
-    component: UserDashboard
+    component: UserDashboard,
+    meta: { requiresAuth: true, role: 'user' }
   },
   {
     path: '/profile',
     name: 'UserProfile',
-    component: UserProfile
+    component: UserProfile,
+    meta: { requiresAuth: true }
   },
   {
     path: '/event',
     name: 'EventsList',
-    component: EventsListPage
+    component: EventsListPage,
   },
   {
     path: '/event/:id',
     name: 'EventDetails',
-    component: EventDetailsPage
-  }
+    component: EventDetailsPage,
+  },
 ]
 
 const router = createRouter({
   history: createWebHistory(),
-  routes
+  routes,
+})
+
+import { auth, db } from '../services/firebase'
+import { useStore } from '../services/store'
+import { onAuthStateChanged } from 'firebase/auth'
+import { doc, getDoc } from 'firebase/firestore'
+
+let isAuthReady = false
+let authResolve = null
+const authPromise = new Promise(resolve => { authResolve = resolve })
+
+onAuthStateChanged(auth, (user) => {
+  const store = useStore()
+  store.setUser(user)
+  
+  if (!isAuthReady) {
+    isAuthReady = true
+    authResolve()
+  }
+  
+  if (user) {
+    // Fetch role async without blocking
+    const fetchRole = async () => {
+      try {
+        const docRef = doc(db, 'users', user.uid)
+        const docSnap = await getDoc(docRef)
+        if (docSnap.exists()) {
+          store.setRole(docSnap.data().role)
+        } else {
+          store.setRole('user') // default
+        }
+      } catch (e) {
+        console.error("Error fetching user role:", e)
+        store.setRole('user')
+      }
+    }
+    fetchRole()
+  } else {
+    store.setRole(null)
+  }
+})
+
+router.beforeEach(async (to, from, next) => {
+  if (!isAuthReady) {
+    await authPromise
+  }
+  
+  const store = useStore()
+  const user = store.state.user
+  const role = store.state.userRole
+
+  if (to.meta.requiresAuth && !user) {
+    next('/login')
+  } else if (to.meta.role && to.meta.role !== role && user) {
+    // If wrong role, redirect to their home
+    if (role === 'admin') next('/admin')
+    else next('/dashboard')
+  } else if (to.path === '/login' && user) {
+    if (role === 'admin') next('/admin')
+    else next('/dashboard')
+  } else {
+    next()
+  }
 })
 
 export default router

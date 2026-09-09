@@ -3,21 +3,34 @@
     <div class="card shadow" style="width: 100%; max-width: 400px;">
       <div class="card-body p-4">
         <h2 class="card-title text-center mb-4">Login</h2>
-        <form @submit.prevent="submitForm">
+        
+        <div v-if="authError" class="alert alert-danger mb-3">{{ authError }}</div>
+
+        <form @submit.prevent="login">
           <div class="mb-3">
-            <label for="username" class="form-label">Username</label>
-            <input id="username" v-model="formData.username" type="text" class="form-control" @blur="() => validateUsername(true)" @input="() => validateUsername(false)" placeholder="Enter username" />
-            <div v-if="errors.username" class="text-danger mt-1 small">{{ errors.username }}</div>
+            <label for="email" class="form-label">Email</label>
+            <input id="email" v-model="formData.email" type="email" class="form-control" placeholder="Enter email" />
+            <div v-if="errors.email" class="text-danger mt-1 small">{{ errors.email }}</div>
           </div>
+          
           <div class="mb-4">
             <label for="password" class="form-label">Password</label>
-            <input id="password" v-model="formData.password" type="password" class="form-control" @blur="() => validatePassword(true)" @input="() => validatePassword(false)" placeholder="Enter password" />
+            <div class="input-group">
+              <input id="password" v-model="formData.password" :type="showPassword ? 'text' : 'password'" class="form-control" placeholder="Enter password" />
+              <button class="btn btn-outline-secondary" type="button" @click="showPassword = !showPassword">
+                <i class="bi" :class="showPassword ? 'bi-eye-slash' : 'bi-eye'"></i>
+              </button>
+            </div>
             <div v-if="errors.password" class="text-danger mt-1 small">{{ errors.password }}</div>
           </div>
-          <button type="submit" class="btn btn-primary w-100">Submit</button>
+          
+          <button type="submit" class="btn btn-primary w-100" :disabled="loading">
+            <span v-if="loading" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+            Login
+          </button>
         </form>
         <div class="text-center mt-3">
-          <small class="text-muted">Don't have an account? <a href="#">Register here</a></small>
+          <small class="text-muted">Don't have an account? <router-link to="/register">Register here</router-link></small>
         </div>
       </div>
     </div>
@@ -26,65 +39,80 @@
 
 <script setup>
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { getAuth, signInWithEmailAndPassword } from 'firebase/auth'
+import { doc, getDoc } from 'firebase/firestore'
+import { db } from '../services/firebase'
+import { useStore } from '../services/store'
+
+const router = useRouter()
+const store = useStore()
+const auth = getAuth()
+
+const loading = ref(false)
+const authError = ref('')
+const showPassword = ref(false)
 
 const formData = ref({
-  username: '',
+  email: '',
   password: ''
 })
 
 const errors = ref({})
 
-const validateUsername = (blur) => {
-  if (blur || formData.value.username !== '') {
-    if (formData.value.username.trim() === '') {
-      errors.value.username = 'Username is required.'
-    } else if (formData.value.username.length < 4) {
-      errors.value.username = 'Username must be at least 4 characters long.'
-    } else if (!/^[a-zA-Z0-9]+$/.test(formData.value.username)) {
-      errors.value.username = 'Username must contain only alphanumeric characters.'
-    } else {
-      errors.value.username = ''
-    }
+const validateForm = () => {
+  errors.value = {}
+  let isValid = true
+
+  if (formData.value.email.trim() === '') {
+    errors.value.email = 'Email is required.'
+    isValid = false
   }
+
+  if (!formData.value.password) {
+    errors.value.password = 'Password is required.'
+    isValid = false
+  }
+
+  return isValid
 }
 
-const validatePassword = (blur) => {
-  if (blur || formData.value.password !== '') {
-    const pwd = formData.value.password
-    if (!pwd) {
-      errors.value.password = 'Password is required.'
-    } else {
-      const minLength = 8
-      const hasUppercase = /[A-Z]/.test(pwd)
-      const hasLowercase = /[a-z]/.test(pwd)
-      const hasNumber = /\d/.test(pwd)
-      const hasSpecialChar = /[!@#$%^&*(),.?":{}|<>]/.test(pwd)
-      
-      if (pwd.length < minLength) {
-        errors.value.password = 'Password must be at least 8 characters long.'
-      } else if (!hasUppercase) {
-        errors.value.password = 'Password must contain at least one uppercase letter.'
-      } else if (!hasLowercase) {
-        errors.value.password = 'Password must contain at least one lowercase letter.'
-      } else if (!hasNumber) {
-        errors.value.password = 'Password must contain at least one number.'
-      } else if (!hasSpecialChar) {
-        errors.value.password = 'Password must contain at least one special character.'
-      } else {
-        errors.value.password = ''
-      }
-    }
-  }
-}
-
-const submitForm = () => {
-  validateUsername(true)
-  validatePassword(true)
+const login = () => {
+  if (!validateForm()) return
   
-  if (!errors.value.username && !errors.value.password) {
-    console.log('Login form submitted', formData.value)
-    alert('Login successful!')
-  }
+  loading.value = true
+  authError.value = ''
+  
+  signInWithEmailAndPassword(auth, formData.value.email, formData.value.password)
+    .then(async (userCredential) => {
+      const user = userCredential.user
+      let role = 'user'
+      
+      try {
+        const getDocPromise = getDoc(doc(db, 'users', user.uid))
+        const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 5000))
+        const docSnap = await Promise.race([getDocPromise, timeoutPromise])
+        
+        if (docSnap.exists()) {
+          role = docSnap.data().role
+        }
+      } catch (e) {
+        console.error("Could not fetch role from Firestore, defaulting to user:", e)
+      }
+      
+      store.setUser(user)
+      store.setRole(role)
+      
+      if (role === 'admin') router.push('/admin')
+      else router.push('/dashboard')
+    })
+    .catch((err) => {
+      console.error(err)
+      authError.value = err.message
+    })
+    .finally(() => {
+      loading.value = false
+    })
 }
 </script>
 
