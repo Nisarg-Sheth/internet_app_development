@@ -29,19 +29,19 @@ const routes = [
     path: '/admin',
     name: 'AdminDashboard',
     component: AdminDashboard,
-    meta: { requiresAuth: true, role: 'admin' }
+    meta: { requiresAuth: true, role: 'admin' },
   },
   {
     path: '/dashboard',
     name: 'UserDashboard',
     component: UserDashboard,
-    meta: { requiresAuth: true, role: 'user' }
+    meta: { requiresAuth: true, role: 'user' },
   },
   {
     path: '/profile',
     name: 'UserProfile',
     component: UserProfile,
-    meta: { requiresAuth: true }
+    meta: { requiresAuth: true },
   },
   {
     path: '/event',
@@ -65,26 +65,41 @@ const router = createRouter({
   routes,
 })
 
-import { auth } from '../services/firebase'
+import { auth, db } from '../services/firebase'
 import { useStore } from '../services/store'
 import { onAuthStateChanged } from 'firebase/auth'
+import { doc, getDoc } from 'firebase/firestore'
 
 let isAuthReady = false
 let authResolve = null
-const authPromise = new Promise(resolve => { authResolve = resolve })
+const authPromise = new Promise((resolve) => {
+  authResolve = resolve
+})
 
 onAuthStateChanged(auth, (user) => {
   const store = useStore()
   store.setUser(user)
-  
+
   if (!isAuthReady) {
     isAuthReady = true
     authResolve()
   }
-  
+
   if (user) {
-    let role = user.email === 'admin@ecoempower.com' ? 'admin' : 'user'
-    store.setRole(role)
+    const fetchRole = async () => {
+      try {
+        const docSnap = await getDoc(doc(db, 'users', user.uid))
+        if (docSnap.exists()) {
+          store.setRole(docSnap.data().role)
+        } else {
+          store.setRole('user')
+        }
+      } catch (e) {
+        console.error('Error fetching user role:', e)
+        store.setRole('user')
+      }
+    }
+    fetchRole()
   } else {
     store.setRole(null)
   }
@@ -94,7 +109,7 @@ router.beforeEach(async (to, from, next) => {
   if (!isAuthReady) {
     await authPromise
   }
-  
+
   const store = useStore()
   const user = store.state.user
   const role = store.state.userRole

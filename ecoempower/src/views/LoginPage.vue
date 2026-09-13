@@ -9,31 +9,53 @@
 
         <form @submit.prevent="login">
           <div class="mb-4 form-floating">
-            <input id="email" v-model="formData.email" type="email" class="form-control" placeholder="name@example.com" />
+            <input
+              id="email"
+              v-model="formData.email"
+              type="email"
+              class="form-control"
+              placeholder="name@example.com"
+            />
             <label for="email">Email address</label>
-            <div v-if="errors.email" class="text-danger mt-1 small animate-slide-down"><i class="bi bi-exclamation-circle me-1"></i>{{ errors.email }}</div>
           </div>
-          
-          <div class="mb-4">
-            <div class="input-group">
-              <div class="form-floating flex-grow-1">
-                <input id="password" v-model="formData.password" :type="showPassword ? 'text' : 'password'" class="form-control rounded-end-0" placeholder="Password" />
-                <label for="password">Password</label>
-              </div>
-              <button class="btn btn-outline-secondary border rounded-start-0 px-3 d-flex align-items-center" type="button" @click="showPassword = !showPassword">
-                <i class="bi" :class="showPassword ? 'bi-eye-slash' : 'bi-eye'"></i>
-              </button>
-            </div>
-            <div v-if="errors.password" class="text-danger mt-1 small animate-slide-down"><i class="bi bi-exclamation-circle me-1"></i>{{ errors.password }}</div>
+
+          <div class="mb-4 form-floating">
+            <input
+              id="password"
+              v-model="formData.password"
+              type="password"
+              class="form-control"
+              placeholder="Password"
+            />
+            <label for="password">Password</label>
           </div>
-          
-          <button type="submit" class="btn btn-primary w-100 py-3 rounded-pill fw-bold hover-scale transition-all">
-            <span v-if="loading" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+
+          <button
+            type="submit"
+            class="btn btn-primary w-100 py-3 rounded-pill fw-bold hover-scale transition-all"
+          >
+            <span
+              v-if="loading"
+              class="spinner-border spinner-border-sm me-2"
+              role="status"
+              aria-hidden="true"
+            ></span>
             <span v-else>Login</span>
           </button>
+
+          <div v-if="loginError" class="text-center text-danger mt-3 fw-medium animate-slide-down">
+            {{ loginError }}
+          </div>
         </form>
         <div class="text-center mt-4">
-          <small class="text-muted fs-6">Don't have an account? <router-link to="/register" class="text-decoration-none fw-bold text-primary hover-underline">Register here</router-link></small>
+          <small class="text-muted fs-6"
+            >Don't have an account?
+            <router-link
+              to="/register"
+              class="text-decoration-none fw-bold text-primary hover-underline"
+              >Register here</router-link
+            ></small
+          >
         </div>
       </div>
     </div>
@@ -43,7 +65,13 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { getAuth, signInWithEmailAndPassword, setPersistence, inMemoryPersistence } from 'firebase/auth'
+import {
+  getAuth,
+  signInWithEmailAndPassword,
+  setPersistence,
+  inMemoryPersistence,
+} from 'firebase/auth'
+import { doc, getDoc } from 'firebase/firestore'
 import { db } from '../services/firebase'
 import { useStore } from '../services/store'
 
@@ -52,58 +80,43 @@ const store = useStore()
 const auth = getAuth()
 
 const loading = ref(false)
-const showPassword = ref(false)
+const loginError = ref('')
 
 const formData = ref({
   email: '',
-  password: ''
+  password: '',
 })
-
-const errors = ref({})
-
-const validateForm = () => {
-  errors.value = {}
-  let isValid = true
-
-  if (formData.value.email.trim() === '') {
-    errors.value.email = 'Email is required.'
-    isValid = false
-  }
-
-  if (!formData.value.password) {
-    errors.value.password = 'Password is required.'
-    isValid = false
-  }
-
-  return isValid
-}
 
 const login = () => {
   if (loading.value) return
-  if (!validateForm()) {
-    alert('Please fill in all required fields correctly.')
-    return
-  }
-  
+
+  loginError.value = ''
   loading.value = true
-  
+
   setPersistence(auth, inMemoryPersistence)
     .then(() => signInWithEmailAndPassword(auth, formData.value.email, formData.value.password))
     .then(async (userCredential) => {
       const user = userCredential.user
-      
-      // Since Firestore is hanging, use a hardcoded admin check or default to user
-      let role = user.email === 'admin@ecoempower.com' ? 'admin' : 'user'
-      
+      let role = 'user'
+
+      try {
+        const docSnap = await getDoc(doc(db, 'users', user.uid))
+        if (docSnap.exists()) {
+          role = docSnap.data().role
+        }
+      } catch (e) {
+        console.error('Error fetching role from Firestore:', e)
+      }
+
       store.setUser(user)
       store.setRole(role)
-      
+
       if (role === 'admin') router.push('/admin')
       else router.push('/dashboard')
     })
     .catch((err) => {
       console.error(err)
-      alert('Login Failed: ' + err.message)
+      loginError.value = 'Incorrect password or username'
     })
     .finally(() => {
       loading.value = false
@@ -151,12 +164,33 @@ const login = () => {
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes slideDown {
-  from { opacity: 0; transform: translateY(-10px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Fix browser autofill turning inputs grey */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 30px white inset !important;
+  -webkit-text-fill-color: #212529 !important;
 }
 </style>

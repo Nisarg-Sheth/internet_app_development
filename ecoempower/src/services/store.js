@@ -137,5 +137,11 @@ export const useStore = () => {
     addReview: (review) => {
       state.reviews.push(review)
     },
+    updateReview: (review) => {
+      const index = state.reviews.findIndex(r => r.id === review.id)
+      if (index !== -1) {
+        state.reviews[index] = review
+      }
+    },
   }
 }

@@ -62,8 +62,8 @@
                 <option value="newest">Newest First</option>
                 <option value="highest">Highest Rating</option>
               </select>
-              <button class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-medium hover-scale" @click="showReviewForm = !showReviewForm" v-if="store.state.user">
-                {{ showReviewForm ? 'Cancel' : 'Write a Review' }}
+              <button class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-medium hover-scale" @click="showReviewForm ? (showReviewForm = false) : openReviewForm()" v-if="store.state.user">
+                {{ showReviewForm ? 'Cancel' : (userReview ? 'Edit your Review' : 'Write a Review') }}
               </button>
               <span v-else class="text-muted small align-self-center">Log in to write a review.</span>
             </div>
@@ -91,7 +91,7 @@
           </div>
           
           <div class="card-body bg-transparent border-bottom" v-if="showReviewForm && store.state.user">
-            <h5 class="fw-bold mb-3">Submit your rating</h5>
+            <h5 class="fw-bold mb-3">{{ userReview ? 'Update your rating' : 'Submit your rating' }}</h5>
             <form @submit.prevent="submitReview" class="p-3 bg-white rounded-3 shadow-sm mb-3 border">
               <div class="mb-3">
                 <label class="form-label d-block text-muted fw-medium">Rating</label>
@@ -104,7 +104,7 @@
                 <div v-if="reviewErrors.text" class="text-danger mt-1 small">{{ reviewErrors.text }}</div>
               </div>
               <button type="submit" class="btn btn-primary rounded-pill px-4 fw-medium hover-scale" :disabled="reviewSubmitting">
-                 <span v-if="reviewSubmitting" class="spinner-border spinner-border-sm me-2"></span>Submit Review
+                 <span v-if="reviewSubmitting" class="spinner-border spinner-border-sm me-2"></span>{{ userReview ? 'Update Review' : 'Submit Review' }}
               </button>
 
             </form>
@@ -156,6 +156,20 @@ const reviewSubmitting = ref(false)
 const newReview = ref({ rating: 0, text: '' })
 const reviewErrors = ref({})
 const sortOrder = ref('newest')
+
+const userReview = computed(() => {
+  if (!store.state.user) return null
+  return reviews.value.find(r => r.userEmail === store.state.user.email)
+})
+
+const openReviewForm = () => {
+  if (userReview.value) {
+    newReview.value = { ...userReview.value }
+  } else {
+    newReview.value = { rating: 0, text: '' }
+  }
+  showReviewForm.value = true
+}
 
 const sortedReviews = computed(() => {
   let sorted = [...reviews.value]
@@ -213,15 +227,19 @@ const submitReview = async () => {
     reviewSubmitting.value = true
     try {
       const reviewDoc = {
-        id: 'rev_' + Date.now(),
+        id: newReview.value.id || ('rev_' + Date.now()),
         activityId: eventId,
         rating: newReview.value.rating,
         text: sanitizeHTML(newReview.value.text),
-        userEmail: sanitizeHTML(store.state.user.email),
-        date: new Date().toISOString().split('T')[0]
+        userEmail: store.state.user.email,
+        date: newReview.value.date || new Date().toISOString().split('T')[0]
       }
       
-      store.addReview(reviewDoc)
+      if (newReview.value.id) {
+        store.updateReview(reviewDoc)
+      } else {
+        store.addReview(reviewDoc)
+      }
       
       newReview.value = { rating: 0, text: '' }
       showReviewForm.value = false

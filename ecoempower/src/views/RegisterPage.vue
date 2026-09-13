@@ -14,26 +14,15 @@
             <div v-if="errors.email" class="text-danger mt-1 small animate-slide-down"><i class="bi bi-exclamation-circle me-1"></i>{{ errors.email }}</div>
           </div>
           
-          <div class="mb-3">
-            <div class="input-group">
-              <div class="form-floating flex-grow-1">
-                <input id="password" :type="showPassword ? 'text' : 'password'" placeholder="Password" v-model="password" class="form-control rounded-end-0" />
-                <label for="password">Password</label>
-              </div>
-              <button class="btn btn-outline-secondary border rounded-start-0 px-3 d-flex align-items-center" type="button" @click="showPassword = !showPassword">
-                <i class="bi" :class="showPassword ? 'bi-eye-slash' : 'bi-eye'"></i>
-              </button>
-            </div>
+          <div class="mb-3 form-floating">
+            <input id="password" type="password" placeholder="Password" v-model="password" class="form-control" />
+            <label for="password">Password</label>
             <div v-if="errors.password" class="text-danger mt-1 small animate-slide-down"><i class="bi bi-exclamation-circle me-1"></i>{{ errors.password }}</div>
           </div>
           
-          <div class="mb-3">
-            <div class="input-group">
-              <div class="form-floating flex-grow-1">
-                <input id="confirmPassword" :type="showPassword ? 'text' : 'password'" placeholder="Confirm Password" v-model="confirmPassword" class="form-control rounded-end-0" />
-                <label for="confirmPassword">Confirm Password</label>
-              </div>
-            </div>
+          <div class="mb-3 form-floating">
+            <input id="confirmPassword" type="password" placeholder="Confirm Password" v-model="confirmPassword" class="form-control" />
+            <label for="confirmPassword">Confirm Password</label>
             <div v-if="errors.confirmPassword" class="text-danger mt-1 small animate-slide-down"><i class="bi bi-exclamation-circle me-1"></i>{{ errors.confirmPassword }}</div>
           </div>
           
@@ -49,6 +38,10 @@
             <span v-if="loading" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
             <span v-else>Register</span>
           </button>
+          
+          <div v-if="registerError" class="text-center text-danger mt-3 fw-medium animate-slide-down">
+            {{ registerError }}
+          </div>
         </form>
         
         <div class="text-center mt-4">
@@ -63,6 +56,7 @@
 import { ref } from "vue"
 import { getAuth, createUserWithEmailAndPassword, signOut, setPersistence, inMemoryPersistence } from "firebase/auth"
 import { useRouter } from "vue-router"
+import { doc, setDoc } from "firebase/firestore"
 import { db } from "../services/firebase"
 import { useStore } from "../services/store"
 
@@ -71,8 +65,8 @@ const password = ref("")
 const confirmPassword = ref("")
 const role = ref("user")
 
-const showPassword = ref(false)
 const loading = ref(false)
+const registerError = ref('')
 const errors = ref({})
 
 const router = useRouter()
@@ -103,8 +97,11 @@ const validateForm = () => {
 
 const register = () => {
   if (loading.value) return
+  
+  registerError.value = ''
+  
   if (!validateForm()) {
-    alert('Please fix the errors before submitting.')
+    registerError.value = 'Please fix the errors before submitting.'
     return
   }
   
@@ -113,6 +110,15 @@ const register = () => {
   setPersistence(auth, inMemoryPersistence)
     .then(() => createUserWithEmailAndPassword(auth, email.value, password.value))
     .then((data) => {
+      const user = data.user
+      
+      setDoc(doc(db, 'users', user.uid), {
+        email: user.email,
+        role: role.value
+      }).catch(err => {
+        console.error("Firestore write failed:", err)
+      })
+
       signOut(auth).then(() => {
         store.setUser(null)
         store.setRole(null)
@@ -121,7 +127,7 @@ const register = () => {
     })
     .catch((error) => {
       console.log(error.code)
-      alert('Registration Failed: ' + error.message)
+      registerError.value = 'Registration Failed: ' + error.message
     })
     .finally(() => {
       loading.value = false
@@ -176,5 +182,14 @@ const register = () => {
 @keyframes slideDown {
   from { opacity: 0; transform: translateY(-10px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* Fix browser autofill turning inputs grey */
+input:-webkit-autofill,
+input:-webkit-autofill:hover, 
+input:-webkit-autofill:focus, 
+input:-webkit-autofill:active{
+  -webkit-box-shadow: 0 0 0 30px white inset !important;
+  -webkit-text-fill-color: #212529 !important;
 }
 </style>
