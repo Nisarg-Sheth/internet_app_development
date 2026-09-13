@@ -110,10 +110,8 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed } from 'vue'
 import { useStore } from '../services/store'
-import { collection, getDocs } from 'firebase/firestore'
-import { db } from '../services/firebase'
 
 const store = useStore()
 const searchQuery = ref('')
@@ -122,24 +120,10 @@ const itemsPerPage = 3 // Limited to 3 per page as requested
 const currentPageEvents = ref(1)
 const currentPageCircles = ref(1)
 
-const reviewsData = ref([])
 
-// Fetch all reviews to calculate aggregates
-onMounted(async () => {
-  try {
-    const querySnapshot = await getDocs(collection(db, 'reviews'))
-    const reviews = []
-    querySnapshot.forEach((doc) => {
-      reviews.push(doc.data())
-    })
-    reviewsData.value = reviews
-  } catch (error) {
-    console.error("Error fetching reviews:", error)
-  }
-})
 
 const getActivityReviews = (activityId) => {
-  return reviewsData.value.filter(r => r.activityId === activityId)
+  return store.state.reviews.filter(r => r.activityId == activityId)
 }
 
 const getReviewCount = (activityId) => {

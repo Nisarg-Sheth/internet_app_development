@@ -52,40 +52,66 @@
     </div>
     
     <!-- Reviews Section -->
-    <div class="row mt-2 mb-4" v-if="circle">
+    <div class="row mt-5 mb-5" v-if="circle">
       <div class="col-12">
-        <div class="card shadow-sm">
-          <div class="card-header bg-white d-flex justify-content-between align-items-center">
-            <h4 class="mb-0">Reviews</h4>
-            <button class="btn btn-sm btn-outline-success" @click="showReviewForm = !showReviewForm" v-if="store.state.user">
-              {{ showReviewForm ? 'Cancel' : 'Write a Review' }}
-            </button>
-            <span v-else class="text-muted small">Log in to write a review.</span>
+        <div class="glass-card shadow-premium border-0">
+          <div class="card-header bg-transparent border-0 pt-4 pb-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h4 class="mb-0 fw-bold"><i class="bi bi-star me-2"></i> Reviews ({{ reviews.length }})</h4>
+            <div class="d-flex gap-2">
+              <select class="form-select form-select-sm rounded-pill" style="width: auto;" v-model="sortOrder">
+                <option value="newest">Newest First</option>
+                <option value="highest">Highest Rating</option>
+              </select>
+              <button class="btn btn-sm btn-outline-success rounded-pill px-3 fw-medium hover-scale" @click="showReviewForm = !showReviewForm" v-if="store.state.user">
+                {{ showReviewForm ? 'Cancel' : 'Write a Review' }}
+              </button>
+              <span v-else class="text-muted small align-self-center">Log in to write a review.</span>
+            </div>
           </div>
           
-          <div class="card-body bg-light border-bottom" v-if="showReviewForm && store.state.user">
-            <h5>Submit your rating</h5>
-            <form @submit.prevent="submitReview">
-              <div class="mb-3">
-                <label class="form-label">Rating</label>
-                <div class="text-warning fs-4" style="cursor: pointer;">
-                  <i v-for="n in 5" :key="n" class="bi" :class="n <= newReview.rating ? 'bi-star-fill' : 'bi-star'" @click="newReview.rating = n"></i>
+          <!-- Rating Summary -->
+          <div class="card-body border-bottom d-flex align-items-center gap-4 bg-transparent pt-4 pb-4">
+            <div class="text-center">
+              <h1 class="display-3 fw-bold text-success mb-0">{{ averageRating.toFixed(1) }}</h1>
+              <div class="text-warning fs-5">
+                <i v-for="n in 5" :key="n" class="bi" :class="getStarClass(n)"></i>
+              </div>
+              <small class="text-muted">Based on {{ reviews.length }} reviews</small>
+            </div>
+            
+            <div class="flex-grow-1" style="max-width: 300px;">
+              <div class="d-flex align-items-center text-muted small mb-1" v-for="n in 5" :key="'bar-'+n">
+                <span class="me-2" style="width: 15px;">{{ 6-n }}</span>
+                <i class="bi bi-star-fill text-warning me-2"></i>
+                <div class="progress flex-grow-1 bg-light" style="height: 8px;">
+                  <div class="progress-bar bg-warning" role="progressbar" :style="{ width: getRatingPercentage(6-n) + '%' }"></div>
                 </div>
-                <div v-if="reviewErrors.rating" class="text-danger small">{{ reviewErrors.rating }}</div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="card-body bg-transparent border-bottom" v-if="showReviewForm && store.state.user">
+            <h5 class="fw-bold mb-3">Submit your rating</h5>
+            <form @submit.prevent="submitReview" class="p-3 bg-white rounded-3 shadow-sm mb-3 border">
+              <div class="mb-3">
+                <label class="form-label d-block text-muted fw-medium">Rating</label>
+                <Rating v-model="newReview.rating" :cancel="false" />
+                <div v-if="reviewErrors.rating" class="text-danger small mt-1">{{ reviewErrors.rating }}</div>
               </div>
               <div class="mb-3">
-                <label for="reviewText" class="form-label">Review</label>
+                <label for="reviewText" class="form-label text-muted fw-medium">Review</label>
                 <textarea id="reviewText" v-model="newReview.text" rows="3" class="form-control" placeholder="Share your experience..."></textarea>
                 <div v-if="reviewErrors.text" class="text-danger mt-1 small">{{ reviewErrors.text }}</div>
               </div>
-              <button type="submit" class="btn btn-success" :disabled="reviewSubmitting">
+              <button type="submit" class="btn btn-success rounded-pill px-4 fw-medium hover-scale" :disabled="reviewSubmitting">
                  <span v-if="reviewSubmitting" class="spinner-border spinner-border-sm me-2"></span>Submit Review
               </button>
+
             </form>
           </div>
 
-          <ul class="list-group list-group-flush">
-            <li class="list-group-item" v-for="review in reviews" :key="review.id">
+          <ul class="list-group list-group-flush bg-transparent">
+            <li class="list-group-item bg-transparent border-bottom-0 py-3" v-for="review in sortedReviews" :key="review.id">
               <div class="d-flex w-100 justify-content-between">
                 <h6 class="mb-1 text-success">{{ review.userEmail }}</h6>
                 <small class="text-muted">{{ review.date }}</small>
@@ -95,7 +121,7 @@
               </div>
               <p class="mb-1">{{ review.text }}</p>
             </li>
-            <li class="list-group-item text-muted text-center py-4" v-if="reviews.length === 0">
+            <li class="list-group-item text-muted text-center py-4 bg-transparent" v-if="reviews.length === 0">
               No reviews yet. Be the first to review this wellness circle!
             </li>
           </ul>
@@ -107,12 +133,11 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed } from 'vue'
 import { useStore } from '../services/store'
 import { useRoute } from 'vue-router'
-import { collection, query, where, getDocs, addDoc } from 'firebase/firestore'
-import { db } from '../services/firebase'
 import { useToast } from 'primevue/usetoast'
+import Rating from 'primevue/rating'
 
 const store = useStore()
 const route = useRoute()
@@ -124,35 +149,28 @@ const circle = computed(() => {
 })
 
 // Reviews Logic
-const reviews = ref([])
+const reviews = computed(() => {
+  return store.state.reviews.filter(r => r.activityId == `circle_${circleId}`)
+})
+
 const showReviewForm = ref(false)
 const reviewSubmitting = ref(false)
-
 const newReview = ref({ rating: 0, text: '' })
 const reviewErrors = ref({})
 
-const fetchReviews = async () => {
-  try {
-    // Note: We're prefixing with 'circle_' to avoid collision with event reviews if they share the same ID numbers
-    const q = query(collection(db, 'reviews'), where("activityId", "==", `circle_${circleId}`))
-    const querySnapshot = await getDocs(q)
-    const fetched = []
-    querySnapshot.forEach((doc) => {
-      fetched.push({ id: doc.id, ...doc.data() })
-    })
-    // Sort by newest first
-    fetched.sort((a, b) => new Date(b.date) - new Date(a.date))
-    reviews.value = fetched
-  } catch (error) {
-    console.error("Error fetching reviews", error)
-  }
-}
+const sortOrder = ref('newest')
 
-onMounted(() => {
-  if (circle.value) {
-    fetchReviews()
+const sortedReviews = computed(() => {
+  let sorted = [...reviews.value]
+  if (sortOrder.value === 'highest') {
+    sorted.sort((a, b) => b.rating - a.rating)
+  } else {
+    sorted.sort((a, b) => new Date(b.date) - new Date(a.date))
   }
+  return sorted
 })
+
+
 
 const averageRating = computed(() => {
   if (reviews.value.length === 0) return 0
@@ -165,6 +183,12 @@ const getStarClass = (starIndex) => {
   if (avg >= starIndex) return 'bi-star-fill'
   if (avg >= starIndex - 0.5) return 'bi-star-half'
   return 'bi-star'
+}
+
+const getRatingPercentage = (starLevel) => {
+  if (reviews.value.length === 0) return 0
+  const count = reviews.value.filter(r => Math.round(r.rating) === starLevel).length
+  return (count / reviews.value.length) * 100
 }
 
 const submitReview = async () => {
@@ -180,16 +204,16 @@ const submitReview = async () => {
     reviewSubmitting.value = true
     try {
       const reviewDoc = {
+        id: 'rev_' + Date.now(),
         activityId: `circle_${circleId}`,
         rating: newReview.value.rating,
         text: newReview.value.text,
         userEmail: store.state.user.email,
         date: new Date().toISOString().split('T')[0]
       }
-      await addDoc(collection(db, 'reviews'), reviewDoc)
       
-      // Update UI
-      reviews.value.unshift(reviewDoc)
+      store.addReview(reviewDoc)
+      
       newReview.value = { rating: 0, text: '' }
       showReviewForm.value = false
       toast.add({ severity: 'success', summary: 'Success', detail: 'Review submitted successfully!', life: 3000 })
