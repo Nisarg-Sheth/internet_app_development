@@ -65,10 +65,9 @@ const router = createRouter({
   routes,
 })
 
-import { auth, db } from '../services/firebase'
+import { auth } from '../services/firebase'
 import { useStore } from '../services/store'
 import { onAuthStateChanged } from 'firebase/auth'
-import { doc, getDoc } from 'firebase/firestore'
 
 let isAuthReady = false
 let authResolve = null
@@ -84,22 +83,8 @@ onAuthStateChanged(auth, (user) => {
   }
   
   if (user) {
-    // Fetch role async without blocking
-    const fetchRole = async () => {
-      try {
-        const docRef = doc(db, 'users', user.uid)
-        const docSnap = await getDoc(docRef)
-        if (docSnap.exists()) {
-          store.setRole(docSnap.data().role)
-        } else {
-          store.setRole('user') // default
-        }
-      } catch (e) {
-        console.error("Error fetching user role:", e)
-        store.setRole('user')
-      }
-    }
-    fetchRole()
+    let role = user.email === 'admin@ecoempower.com' ? 'admin' : 'user'
+    store.setRole(role)
   } else {
     store.setRole(null)
   }

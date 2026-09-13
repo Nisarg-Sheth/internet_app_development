@@ -49,13 +49,23 @@ const defaultWellnessCircles = [
   },
 ]
 
+const safeParse = (key, fallback) => {
+  try {
+    const item = localStorage.getItem(key)
+    return item ? JSON.parse(item) : fallback
+  } catch (e) {
+    console.error(`Error parsing ${key} from localStorage`, e)
+    return fallback
+  }
+}
+
 // Initialize state from localStorage or fallback to defaults
 const state = reactive({
-  youthEvents: JSON.parse(localStorage.getItem(STORAGE_KEY_EVENTS)) || defaultYouthEvents,
-  wellnessCircles: JSON.parse(localStorage.getItem(STORAGE_KEY_CIRCLES)) || defaultWellnessCircles,
+  youthEvents: safeParse(STORAGE_KEY_EVENTS, defaultYouthEvents),
+  wellnessCircles: safeParse(STORAGE_KEY_CIRCLES, defaultWellnessCircles),
   user: null,
   userRole: null,
-  reviews: JSON.parse(localStorage.getItem(STORAGE_KEY_REVIEWS)) || [
+  reviews: safeParse(STORAGE_KEY_REVIEWS, [
     // Youth Events
     { id: 'def_1', activityId: 1, userEmail: 'sarah@example.com', rating: 5, text: 'Fantastic event! Really helped my anxiety.', date: '2026-08-10' },
     { id: 'def_2', activityId: 1, userEmail: 'mike@example.com', rating: 4, text: 'Great initiative, well organized.', date: '2026-08-12' },
@@ -66,7 +76,7 @@ const state = reactive({
     { id: 'def_5', activityId: 'circle_1', userEmail: 'anna@example.com', rating: 5, text: 'Very peaceful and calming.', date: '2026-08-01' },
     { id: 'def_6', activityId: 'circle_1', userEmail: 'ben@example.com', rating: 5, text: 'Exactly the support group I needed.', date: '2026-08-05' },
     { id: 'def_7', activityId: 'circle_2', userEmail: 'clara@example.com', rating: 4, text: 'Good discussion, felt heard.', date: '2026-08-08' }
-  ]
+  ])
 })
 
 // Watch for changes and persist to localStorage

@@ -136,12 +136,10 @@
 import { ref, computed } from 'vue'
 import { useStore } from '../services/store'
 import { useRoute } from 'vue-router'
-import { useToast } from 'primevue/usetoast'
 import Rating from 'primevue/rating'
 
 const store = useStore()
 const route = useRoute()
-const toast = useToast()
 
 const circleId = parseInt(route.params.id)
 const circle = computed(() => {
@@ -200,6 +198,18 @@ const submitReview = async () => {
     reviewErrors.value.text = "Please write a review."
   }
   
+  const sanitizeHTML = (str) => {
+    return str.replace(/[&<>'"]/g, 
+      tag => ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          "'": '&#39;',
+          '"': '&quot;'
+        }[tag] || tag)
+    )
+  }
+  
   if (Object.keys(reviewErrors.value).length === 0) {
     reviewSubmitting.value = true
     try {
@@ -207,8 +217,8 @@ const submitReview = async () => {
         id: 'rev_' + Date.now(),
         activityId: `circle_${circleId}`,
         rating: newReview.value.rating,
-        text: newReview.value.text,
-        userEmail: store.state.user.email,
+        text: sanitizeHTML(newReview.value.text),
+        userEmail: sanitizeHTML(store.state.user.email),
         date: new Date().toISOString().split('T')[0]
       }
       
@@ -216,11 +226,11 @@ const submitReview = async () => {
       
       newReview.value = { rating: 0, text: '' }
       showReviewForm.value = false
-      toast.add({ severity: 'success', summary: 'Success', detail: 'Review submitted successfully!', life: 3000 })
+      alert('Review submitted successfully!')
       
     } catch (e) {
       console.error("Error submitting review", e)
-      toast.add({ severity: 'error', summary: 'Error', detail: 'Failed to submit review.', life: 5000 })
+      alert('Failed to submit review.')
     } finally {
       reviewSubmitting.value = false
     }
@@ -246,7 +256,7 @@ const validateListEmail = (blur) => {
 const submitEmailForm = () => {
   validateListEmail(true)
   if (!emailErrors.value.email) {
-    toast.add({ severity: 'success', summary: 'Subscribed', detail: 'Successfully subscribed to updates!', life: 3000 })
+    alert('Successfully subscribed to updates!')
     emailForm.value.email = ''
     emailForm.value.notify = false
   }

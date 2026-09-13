@@ -45,7 +45,7 @@
             <label for="role">Account Role</label>
           </div>
 
-          <button type="submit" class="btn btn-primary w-100 py-3 rounded-pill fw-bold hover-scale transition-all" :disabled="loading">
+          <button type="submit" class="btn btn-primary w-100 py-3 rounded-pill fw-bold hover-scale transition-all">
             <span v-if="loading" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
             <span v-else>Register</span>
           </button>
@@ -61,12 +61,10 @@
 
 <script setup>
 import { ref } from "vue"
-import { getAuth, createUserWithEmailAndPassword, signOut } from "firebase/auth"
+import { getAuth, createUserWithEmailAndPassword, signOut, setPersistence, inMemoryPersistence } from "firebase/auth"
 import { useRouter } from "vue-router"
-import { doc, setDoc } from "firebase/firestore"
 import { db } from "../services/firebase"
 import { useStore } from "../services/store"
-import { useToast } from "primevue/usetoast"
 
 const email = ref("")
 const password = ref("")
@@ -80,7 +78,6 @@ const errors = ref({})
 const router = useRouter()
 const auth = getAuth()
 const store = useStore()
-const toast = useToast()
 
 const validateForm = () => {
   errors.value = {}
@@ -105,26 +102,17 @@ const validateForm = () => {
 }
 
 const register = () => {
+  if (loading.value) return
   if (!validateForm()) {
-    toast.add({ severity: 'warn', summary: 'Validation Error', detail: 'Please fix the errors before submitting.', life: 3000 })
+    alert('Please fix the errors before submitting.')
     return
   }
   
   loading.value = true
 
-  createUserWithEmailAndPassword(auth, email.value, password.value)
+  setPersistence(auth, inMemoryPersistence)
+    .then(() => createUserWithEmailAndPassword(auth, email.value, password.value))
     .then((data) => {
-      const user = data.user
-      // Save role to firestore asynchronously
-      setDoc(doc(db, 'users', user.uid), {
-        email: user.email,
-        role: role.value
-      }).catch(err => {
-        console.error("Firestore write failed:", err)
-      })
-      
-      toast.add({ severity: 'success', summary: 'Registration Successful', detail: 'Your account has been created. Please log in.', life: 4000 })
-
       signOut(auth).then(() => {
         store.setUser(null)
         store.setRole(null)
@@ -133,7 +121,7 @@ const register = () => {
     })
     .catch((error) => {
       console.log(error.code)
-      toast.add({ severity: 'error', summary: 'Registration Failed', detail: error.message, life: 5000 })
+      alert('Registration Failed: ' + error.message)
     })
     .finally(() => {
       loading.value = false

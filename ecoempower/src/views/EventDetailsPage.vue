@@ -155,6 +155,7 @@ const showReviewForm = ref(false)
 const reviewSubmitting = ref(false)
 const newReview = ref({ rating: 0, text: '' })
 const reviewErrors = ref({})
+const sortOrder = ref('newest')
 
 const sortedReviews = computed(() => {
   let sorted = [...reviews.value]
@@ -196,6 +197,18 @@ const submitReview = async () => {
     reviewErrors.value.text = "Please write a review."
   }
   
+  const sanitizeHTML = (str) => {
+    return str.replace(/[&<>'"]/g, 
+      tag => ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          "'": '&#39;',
+          '"': '&quot;'
+        }[tag] || tag)
+    )
+  }
+  
   if (Object.keys(reviewErrors.value).length === 0) {
     reviewSubmitting.value = true
     try {
@@ -203,8 +216,8 @@ const submitReview = async () => {
         id: 'rev_' + Date.now(),
         activityId: eventId,
         rating: newReview.value.rating,
-        text: newReview.value.text,
-        userEmail: store.state.user.email,
+        text: sanitizeHTML(newReview.value.text),
+        userEmail: sanitizeHTML(store.state.user.email),
         date: new Date().toISOString().split('T')[0]
       }
       

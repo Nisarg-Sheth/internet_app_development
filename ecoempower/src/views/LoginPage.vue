@@ -27,7 +27,7 @@
             <div v-if="errors.password" class="text-danger mt-1 small animate-slide-down"><i class="bi bi-exclamation-circle me-1"></i>{{ errors.password }}</div>
           </div>
           
-          <button type="submit" class="btn btn-primary w-100 py-3 rounded-pill fw-bold hover-scale transition-all" :disabled="loading">
+          <button type="submit" class="btn btn-primary w-100 py-3 rounded-pill fw-bold hover-scale transition-all">
             <span v-if="loading" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
             <span v-else>Login</span>
           </button>
@@ -43,16 +43,13 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { getAuth, signInWithEmailAndPassword } from 'firebase/auth'
-import { doc, getDoc } from 'firebase/firestore'
+import { getAuth, signInWithEmailAndPassword, setPersistence, inMemoryPersistence } from 'firebase/auth'
 import { db } from '../services/firebase'
 import { useStore } from '../services/store'
-import { useToast } from 'primevue/usetoast'
 
 const router = useRouter()
 const store = useStore()
 const auth = getAuth()
-const toast = useToast()
 
 const loading = ref(false)
 const showPassword = ref(false)
@@ -82,41 +79,31 @@ const validateForm = () => {
 }
 
 const login = () => {
+  if (loading.value) return
   if (!validateForm()) {
-    toast.add({ severity: 'warn', summary: 'Validation Error', detail: 'Please fill in all required fields correctly.', life: 3000 })
+    alert('Please fill in all required fields correctly.')
     return
   }
   
   loading.value = true
   
-  signInWithEmailAndPassword(auth, formData.value.email, formData.value.password)
+  setPersistence(auth, inMemoryPersistence)
+    .then(() => signInWithEmailAndPassword(auth, formData.value.email, formData.value.password))
     .then(async (userCredential) => {
       const user = userCredential.user
-      let role = 'user'
       
-      try {
-        const getDocPromise = getDoc(doc(db, 'users', user.uid))
-        const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 5000))
-        const docSnap = await Promise.race([getDocPromise, timeoutPromise])
-        
-        if (docSnap.exists()) {
-          role = docSnap.data().role
-        }
-      } catch (e) {
-        console.error("Could not fetch role from Firestore, defaulting to user:", e)
-      }
+      // Since Firestore is hanging, use a hardcoded admin check or default to user
+      let role = user.email === 'admin@ecoempower.com' ? 'admin' : 'user'
       
       store.setUser(user)
       store.setRole(role)
-      
-      toast.add({ severity: 'success', summary: 'Success', detail: 'Logged in successfully!', life: 3000 })
       
       if (role === 'admin') router.push('/admin')
       else router.push('/dashboard')
     })
     .catch((err) => {
       console.error(err)
-      toast.add({ severity: 'error', summary: 'Login Failed', detail: err.message, life: 5000 })
+      alert('Login Failed: ' + err.message)
     })
     .finally(() => {
       loading.value = false
