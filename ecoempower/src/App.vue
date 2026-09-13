@@ -3,6 +3,7 @@ import { RouterLink, RouterView, useRouter } from 'vue-router'
 import { useStore } from './services/store'
 import { auth } from './services/firebase'
 import { signOut } from 'firebase/auth'
+import Toast from 'primevue/toast'
 
 const store = useStore()
 const router = useRouter()
@@ -20,6 +21,7 @@ const logout = async () => {
 </script>
 
 <template>
+  <Toast />
   <div class="container">
     <header
       class="d-flex flex-wrap align-items-center justify-content-center justify-content-md-between py-3 mb-4 border-bottom"

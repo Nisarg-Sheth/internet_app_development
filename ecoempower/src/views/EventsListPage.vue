@@ -72,11 +72,16 @@
               
               <!-- Star Rating Display -->
               <div class="mb-2 text-warning">
-                <i v-for="n in 5" :key="n" class="bi" :class="getStarClass(circle.id, n)"></i>
-                <span class="text-muted ms-2 small">({{ getReviewCount(circle.id) }} reviews)</span>
+                <i v-for="n in 5" :key="n" class="bi" :class="getStarClass(`circle_${circle.id}`, n)"></i>
+                <span class="text-muted ms-2 small">({{ getReviewCount(`circle_${circle.id}`) }} reviews)</span>
               </div>
               
               <p class="card-text text-truncate">{{ circle.description }}</p>
+            </div>
+            <div class="card-footer bg-white border-0 text-end">
+              <router-link :to="`/circle/${circle.id}`" class="btn btn-outline-success btn-sm">
+                View Details
+              </router-link>
             </div>
           </div>
         </div>

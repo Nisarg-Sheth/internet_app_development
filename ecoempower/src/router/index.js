@@ -3,6 +3,7 @@ import LoginPage from '../views/LoginPage.vue'
 import AdminDashboard from '../views/AdminDashboard.vue'
 import EventsListPage from '../views/EventsListPage.vue'
 import EventDetailsPage from '../views/EventDetailsPage.vue'
+import CircleDetailsPage from '../views/CircleDetailsPage.vue'
 
 import HomePage from '../views/HomePage.vue'
 import UserDashboard from '../views/UserDashboard.vue'
@@ -51,6 +52,11 @@ const routes = [
     path: '/event/:id',
     name: 'EventDetails',
     component: EventDetailsPage,
+  },
+  {
+    path: '/circle/:id',
+    name: 'CircleDetails',
+    component: CircleDetailsPage,
   },
 ]
 
