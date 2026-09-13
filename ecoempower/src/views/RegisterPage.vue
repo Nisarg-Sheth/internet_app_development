@@ -9,19 +9,19 @@
 
         <form @submit.prevent="register">
           <div class="mb-3 form-floating">
-            <input id="email" type="email" placeholder="name@example.com" v-model="email" class="form-control" />
+            <input id="email" type="email" placeholder="name@example.com" v-model="email" @blur="() => validateEmail(true)" @input="() => validateEmail(false)" class="form-control" />
             <label for="email">Email address</label>
             <div v-if="errors.email" class="text-danger mt-1 small animate-slide-down"><i class="bi bi-exclamation-circle me-1"></i>{{ errors.email }}</div>
           </div>
           
           <div class="mb-3 form-floating">
-            <input id="password" type="password" placeholder="Password" v-model="password" class="form-control" />
+            <input id="password" type="password" placeholder="Password" v-model="password" @blur="() => validatePassword(true)" @input="() => validatePassword(false)" class="form-control" />
             <label for="password">Password</label>
             <div v-if="errors.password" class="text-danger mt-1 small animate-slide-down"><i class="bi bi-exclamation-circle me-1"></i>{{ errors.password }}</div>
           </div>
           
           <div class="mb-3 form-floating">
-            <input id="confirmPassword" type="password" placeholder="Confirm Password" v-model="confirmPassword" class="form-control" />
+            <input id="confirmPassword" type="password" placeholder="Confirm Password" v-model="confirmPassword" @blur="() => validateConfirmPassword(true)" @input="() => validateConfirmPassword(false)" class="form-control" />
             <label for="confirmPassword">Confirm Password</label>
             <div v-if="errors.confirmPassword" class="text-danger mt-1 small animate-slide-down"><i class="bi bi-exclamation-circle me-1"></i>{{ errors.confirmPassword }}</div>
           </div>
@@ -73,26 +73,61 @@ const router = useRouter()
 const auth = getAuth()
 const store = useStore()
 
+const validateEmail = (blur) => {
+  if (blur || email.value !== '') {
+    if (!email.value || email.value.trim() === '') {
+      errors.value.email = "Email is required."
+    } else {
+      errors.value.email = ''
+    }
+  }
+}
+
+const validatePassword = (blur) => {
+  if (blur || password.value !== '') {
+    const pwd = password.value
+    if (!pwd) {
+      errors.value.password = 'Password is required.'
+    } else {
+      const minLength = 8
+      const hasUppercase = /[A-Z]/.test(pwd)
+      const hasLowercase = /[a-z]/.test(pwd)
+      const hasNumber = /\d/.test(pwd)
+      const hasSpecialChar = /[!@#$%^&*(),.?":{}|<>]/.test(pwd)
+      
+      if (pwd.length < minLength) {
+        errors.value.password = 'Password must be at least 8 characters long.'
+      } else if (!hasUppercase) {
+        errors.value.password = 'Password must contain at least one uppercase letter.'
+      } else if (!hasLowercase) {
+        errors.value.password = 'Password must contain at least one lowercase letter.'
+      } else if (!hasNumber) {
+        errors.value.password = 'Password must contain at least one number.'
+      } else if (!hasSpecialChar) {
+        errors.value.password = 'Password must contain at least one special character.'
+      } else {
+        errors.value.password = ''
+      }
+    }
+  }
+}
+
+const validateConfirmPassword = (blur) => {
+  if (blur || confirmPassword.value !== '') {
+    if (password.value !== confirmPassword.value) {
+      errors.value.confirmPassword = "Passwords do not match."
+    } else {
+      errors.value.confirmPassword = ''
+    }
+  }
+}
+
 const validateForm = () => {
-  errors.value = {}
-  let isValid = true
+  validateEmail(true)
+  validatePassword(true)
+  validateConfirmPassword(true)
 
-  if (!email.value || email.value.trim() === '') {
-    errors.value.email = "Email is required."
-    isValid = false
-  }
-  
-  if (!password.value || password.value.length < 6) {
-    errors.value.password = "Password must be at least 6 characters long."
-    isValid = false
-  }
-
-  if (password.value !== confirmPassword.value) {
-    errors.value.confirmPassword = "Passwords do not match."
-    isValid = false
-  }
-
-  return isValid
+  return !errors.value.email && !errors.value.password && !errors.value.confirmPassword
 }
 
 const register = () => {
