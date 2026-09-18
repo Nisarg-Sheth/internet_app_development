@@ -3,6 +3,7 @@ import LibraryRegistrationForm from '../components/LibraryRegistrationForm.vue'
 import FirebaseRegisterView from '../views/FirebaseRegisterView.vue'
 import FirebaseSignInView from '../views/FirebaseSignInView.vue'
 import FirebaseLogoutView from '../views/FirebaseLogoutView.vue'
+import AddBookView from '../views/AddBookView.vue'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -26,6 +27,11 @@ const router = createRouter({
       path: '/fire-logout',
       name: 'fire-logout',
       component: FirebaseLogoutView,
+    },
+    {
+      path: '/addbook',
+      name: 'addbook',
+      component: AddBookView,
     },
   ],
 })

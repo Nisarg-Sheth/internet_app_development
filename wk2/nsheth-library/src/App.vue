@@ -24,6 +24,7 @@ onUnmounted(() => unsubscribe?.())
           <RouterLink class="nav-link" to="/">Home</RouterLink>
           <RouterLink class="nav-link" to="/fire-register">FireRegister</RouterLink>
           <RouterLink class="nav-link" to="/fire-sign-in">FireSignIn</RouterLink>
+          <RouterLink class="nav-link" to="/addbook">Add book</RouterLink>
           <RouterLink v-if="currentUser" class="nav-link" to="/fire-logout">Log out</RouterLink>
         </div>
       </div>
