@@ -43,10 +43,11 @@
             <span v-else>Login</span>
           </button>
 
-          <div v-if="loginError" class="text-center text-danger mt-3 fw-medium animate-slide-down">
+          <div v-if="loginError" class="text-center text-danger mt-3 fw-medium animate-slide-down" role="alert" aria-live="polite">
             {{ loginError }}
           </div>
         </form>
+
         <div class="text-center mt-4">
           <small class="text-muted fs-6"
             >Don't have an account?

@@ -1,53 +1,9 @@
 import { reactive, watch } from 'vue'
+import { mockYouthEvents, mockWellnessCircles } from './mockData'
 
-const STORAGE_KEY_EVENTS = 'ecoempower_events'
-const STORAGE_KEY_CIRCLES = 'ecoempower_circles'
+const STORAGE_KEY_EVENTS = 'ecoempower_events_v2'
+const STORAGE_KEY_CIRCLES = 'ecoempower_circles_v2'
 const STORAGE_KEY_REVIEWS = 'ecoempower_reviews'
-
-// Dummy Data exactly as it looks in the Design Report pictures
-const defaultYouthEvents = [
-  {
-    id: 1,
-    title: 'Local Park Clean-up',
-    date: '2026-10-15',
-    location: 'Sunshine West',
-    capacity: 50,
-    description:
-      'Join us to clean up the local park and reduce eco-anxiety through community action.',
-  },
-  {
-    id: 2,
-    title: 'Climate Action Workshop',
-    date: '2026-11-02',
-    location: 'Community Center',
-    capacity: 100,
-    description:
-      'Learn effective ways to advocate for climate action and connect with like-minded youth.',
-  },
-  {
-    id: 3,
-    title: 'Tree Planting Drive',
-    date: '2026-12-05',
-    location: 'National Park',
-    capacity: 200,
-    description: 'Help us restore native flora and combat deforestation in our local area.',
-  },
-]
-
-const defaultWellnessCircles = [
-  {
-    id: 1,
-    name: 'Mindful Nature Walk',
-    location: 'Botanical Gardens',
-    description: 'A guided walk focusing on mindfulness and connecting with nature.',
-  },
-  {
-    id: 2,
-    name: 'Eco-Anxiety Support Group',
-    location: 'Online via Zoom',
-    description: 'A safe space to discuss and manage feelings related to climate change.',
-  },
-]
 
 const safeParse = (key, fallback) => {
   try {
@@ -59,10 +15,10 @@ const safeParse = (key, fallback) => {
   }
 }
 
-// Initialize state from localStorage or fallback to defaults
+// Initialize state from localStorage or fallback to rich mock data
 const state = reactive({
-  youthEvents: safeParse(STORAGE_KEY_EVENTS, defaultYouthEvents),
-  wellnessCircles: safeParse(STORAGE_KEY_CIRCLES, defaultWellnessCircles),
+  youthEvents: safeParse(STORAGE_KEY_EVENTS, mockYouthEvents),
+  wellnessCircles: safeParse(STORAGE_KEY_CIRCLES, mockWellnessCircles),
   user: null,
   userRole: null,
   reviews: safeParse(STORAGE_KEY_REVIEWS, [

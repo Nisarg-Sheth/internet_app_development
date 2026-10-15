@@ -17,8 +17,19 @@
               <span class="text-muted ms-2 small text-dark">{{ averageRating.toFixed(1) }} ({{ reviews.length }} reviews)</span>
             </div>
 
-            <h6 class="card-subtitle mb-3 text-muted"><i class="bi bi-calendar-event"></i> {{ event.date }} | <i class="bi bi-geo-alt"></i> {{ event.location }} (Capacity: {{ event.capacity }})</h6>
-            <p class="card-text mt-4">{{ event.description }}</p>
+            <p class="card-text mt-3">{{ event.description }}</p>
+
+            <div class="mt-4 pt-3 border-top d-flex gap-2 flex-wrap">
+              <router-link to="/map" class="btn btn-outline-success btn-sm rounded-pill px-3">
+                <i class="bi bi-geo-alt-fill me-1"></i> View Venue & Directions on Map
+              </router-link>
+              <button class="btn btn-outline-primary btn-sm rounded-pill px-3" @click="downloadEventTicket">
+                <i class="bi bi-file-earmark-pdf me-1"></i> Download Ticket (PDF)
+              </button>
+              <button class="btn btn-primary btn-sm rounded-pill px-3" @click="isEmailModalOpen = true">
+                <i class="bi bi-envelope-paper-fill me-1"></i> Email Pass with Attachment
+              </button>
+            </div>
           </div>
         </div>
         <div class="card shadow-sm h-100" v-else>
@@ -129,6 +140,12 @@
       </div>
     </div>
 
+    <!-- Send Email Modal -->
+    <SendEmailModal
+      :isOpen="isEmailModalOpen"
+      :defaultEmail="store.state.user?.email || ''"
+      @close="isEmailModalOpen = false"
+    />
   </div>
 </template>
 
@@ -137,9 +154,24 @@ import { ref, computed } from 'vue'
 import { useStore } from '../services/store'
 import { useRoute } from 'vue-router'
 import Rating from 'primevue/rating'
+import SendEmailModal from '../components/SendEmailModal.vue'
+import { exportToPDF } from '../services/exportService'
 
 const store = useStore()
 const route = useRoute()
+const isEmailModalOpen = ref(false)
+
+const downloadEventTicket = () => {
+  if (!event.value) return
+  const headers = {
+    title: 'Event Name',
+    date: 'Event Date',
+    location: 'Venue Location',
+    capacity: 'Capacity Limit',
+    description: 'Overview'
+  }
+  exportToPDF(`Official Ticket Pass - ${event.value.title}`, [event.value], headers)
+}
 
 const eventId = parseInt(route.params.id)
 const event = computed(() => {

@@ -39,7 +39,7 @@
             <span v-else>Register</span>
           </button>
           
-          <div v-if="registerError" class="text-center text-danger mt-3 fw-medium animate-slide-down">
+          <div v-if="registerError" class="text-center text-danger mt-3 fw-medium animate-slide-down" role="alert" aria-live="polite">
             {{ registerError }}
           </div>
         </form>
