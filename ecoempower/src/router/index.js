@@ -8,6 +8,7 @@ import CircleDetailsPage from '../views/CircleDetailsPage.vue'
 import HomePage from '../views/HomePage.vue'
 import UserDashboard from '../views/UserDashboard.vue'
 import UserProfile from '../views/UserProfile.vue'
+import EcoMapView from '../views/EcoMapView.vue'
 
 const routes = [
   {
@@ -47,6 +48,12 @@ const routes = [
     path: '/event',
     name: 'EventsList',
     component: EventsListPage,
+  },
+  {
+    path: '/map',
+    name: 'EcoMap',
+    component: EcoMapView,
+    meta: { requiresAuth: true },
   },
   {
     path: '/event/:id',

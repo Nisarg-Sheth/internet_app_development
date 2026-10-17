@@ -14,7 +14,7 @@
         <div class="modal-header bg-primary text-white rounded-top-4">
           <h5 class="modal-title fw-bold" id="sendEmailModalTitle">
             <i class="bi bi-envelope-paper me-2" aria-hidden="true"></i>
-            Send Email with Attachment (BR D.2 & E.1)
+            Send Email Announcement
           </h5>
           <button
             type="button"
@@ -25,13 +25,6 @@
         </div>
 
         <div class="modal-body p-4">
-          <div class="alert alert-info py-2 px-3 small d-flex align-items-center mb-4" role="alert">
-            <i class="bi bi-info-circle-fill me-2 fs-5"></i>
-            <div>
-              Executes server-side using <strong>Firebase Cloud Functions</strong> connected to the <strong>SendGrid API</strong> to dispatch real emails with file attachments.
-            </div>
-          </div>
-
           <form @submit.prevent="handleSendEmail">
             <div class="mb-3">
               <label for="recipientEmail" class="form-label fw-semibold">Recipient Email <span class="text-danger">*</span></label>
@@ -53,7 +46,7 @@
                 class="form-control"
                 id="emailSubject"
                 v-model="emailData.subject"
-                placeholder="EcoEmpower Activity Report & Schedule"
+                placeholder="EcoEmpower Activity Report"
                 required
                 aria-required="true"
               />
@@ -66,7 +59,7 @@
                 id="emailMessage"
                 rows="3"
                 v-model="emailData.message"
-                placeholder="Hi there, please find attached the verified activities schedule from EcoEmpower..."
+                placeholder="Hi there, please find attached the report from EcoEmpower..."
               ></textarea>
             </div>
 
@@ -81,9 +74,6 @@
                 <option value="circles_csv">Wellness Circles Data (.CSV)</option>
                 <option value="custom_pdf">Official System Impact Summary (.PDF)</option>
               </select>
-              <small class="text-muted d-block mt-1">
-                The file will be encoded into base64 and processed through the serverless Cloud Function.
-              </small>
             </div>
 
             <!-- Status Alert -->
@@ -215,20 +205,19 @@ const handleSendEmail = async () => {
       attachmentType: attachment.type
     })
 
-    isSuccess.value =
-      result.status === 'success' ||
-      result.status === 'simulated_success' ||
-      result.status === 'sender_verification_required'
-
-    statusMessage.value = result.message || 'Email with attachment dispatched successfully!'
-    if (result.status === 'success') {
+    if (result.success) {
+      isSuccess.value = true
+      statusMessage.value = result.message || 'Email dispatched successfully!'
       setTimeout(() => {
         closeModal()
       }, 2500)
+    } else {
+      isSuccess.value = false
+      statusMessage.value = result.message || 'Error: Cloud function is unavailable or failed.'
     }
   } catch (err) {
     isSuccess.value = false
-    statusMessage.value = err.message || 'Failed to dispatch email.'
+    statusMessage.value = `Error: ${err.message || 'Failed to dispatch email.'}`
   } finally {
     isSending.value = false
   }
