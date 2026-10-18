@@ -192,12 +192,17 @@ exports.api = functions.https.onRequest((req, res) => {
     // GET /api/events
     if (path.includes('/events')) {
       try {
-        const eventsSnapshot = await admin.firestore().collection('events').get()
         let events = []
+        try {
+          const eventsSnapshot = await admin.firestore().collection('events').get()
+          if (!eventsSnapshot.empty) {
+            eventsSnapshot.forEach((doc) => events.push({ id: doc.id, ...doc.data() }))
+          }
+        } catch (fsErr) {
+          console.warn('Firestore events query fallback:', fsErr.message)
+        }
 
-        if (!eventsSnapshot.empty) {
-          eventsSnapshot.forEach((doc) => events.push({ id: doc.id, ...doc.data() }))
-        } else {
+        if (events.length === 0) {
           events = [
             {
               id: 'ev-1',

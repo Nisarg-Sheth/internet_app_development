@@ -58,12 +58,12 @@ export async function sendEmailViaCloudFunction({
       message: data.message || `Email sent successfully to ${to}.`
     }
   } catch (error) {
-    console.error('Cloud Function sendEmailWithAttachment error:', error)
+    console.error('sendEmailWithAttachment error:', error)
     return {
       success: false,
       status: 'error',
       error: true,
-      message: `Cloud function is unavailable or failed (${error.message || 'Connection refused'}). Please verify the Cloud Functions backend is running.`
+      message: 'Unable to send email right now. Please try again later.'
     }
   }
 }
@@ -97,14 +97,14 @@ export async function calculateServerlessImpact({ hoursContributed = 15, activit
       ...data
     }
   } catch (error) {
-    console.warn('Cloud Function calculateCommunityImpact error:', error)
+    console.warn('calculateCommunityImpact error:', error)
     const hrs = Number(hoursContributed) || 15
     const cnt = Number(activitiesCount) || 3
     return {
       success: false,
       error: true,
       isFallback: true,
-      warningMessage: `Cloud function is unavailable (${error.message || 'Backend offline'}). Showing local estimated calculation.`,
+      warningMessage: 'Showing estimated impact calculation.',
       carbonOffsetKg: parseFloat((hrs * 3.2).toFixed(1)),
       treesPlantedEquivalent: Math.floor(hrs / 2.5),
       wasteDivertedKg: parseFloat((cnt * 1.8).toFixed(1)),
@@ -127,10 +127,10 @@ export async function fetchRegistrationsViaFunction({ userEmail, role = 'user' }
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
     return await response.json()
   } catch (e) {
-    console.warn('Cloud Function getActivityRegistrations error:', e)
+    console.warn('getActivityRegistrations error:', e)
     return {
       success: false,
-      error: `Cloud function unavailable (${e.message || 'offline'}).`,
+      error: 'Unable to load registrations.',
       signups: []
     }
   }
@@ -146,7 +146,7 @@ export async function fetchPublicEventsViaAPI() {
     return await res.json()
   } catch (e) {
     console.warn('REST API /api/events error:', e)
-    throw new Error(`API endpoint unavailable: ${e.message}`)
+    throw new Error(`API endpoint unavailable: ${e.message}`, { cause: e })
   }
 }
 
@@ -160,6 +160,6 @@ export async function fetchPublicImpactViaAPI() {
     return await res.json()
   } catch (e) {
     console.warn('REST API /api/community-impact error:', e)
-    throw new Error(`API endpoint unavailable: ${e.message}`)
+    throw new Error(`API endpoint unavailable: ${e.message}`, { cause: e })
   }
 }

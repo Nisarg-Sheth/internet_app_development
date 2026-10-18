@@ -14,7 +14,7 @@
         <div class="modal-header bg-primary text-white rounded-top-4">
           <h5 class="modal-title fw-bold" id="sendEmailModalTitle">
             <i class="bi bi-envelope-paper me-2" aria-hidden="true"></i>
-            Send Email Announcement
+            Send Email
           </h5>
           <button
             type="button"
@@ -70,9 +70,9 @@
                 id="attachmentType"
                 v-model="selectedAttachment"
               >
-                <option value="events_csv">Youth Events Data (.CSV)</option>
-                <option value="circles_csv">Wellness Circles Data (.CSV)</option>
-                <option value="custom_pdf">Official System Impact Summary (.PDF)</option>
+                <option value="events_csv">Events Data (.CSV)</option>
+                <option value="circles_csv">Circles Data (.CSV)</option>
+                <option value="custom_pdf">Impact Summary (.PDF)</option>
               </select>
             </div>
 

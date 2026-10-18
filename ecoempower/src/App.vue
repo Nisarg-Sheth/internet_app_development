@@ -82,7 +82,7 @@ const logout = async () => {
           </li>
           <li class="nav-item" v-if="store.state.user">
             <router-link to="/map" class="nav-link" active-class="active">
-              <i class="bi bi-geo-alt-fill me-1" aria-hidden="true"></i>Interactive Map
+              <i class="bi bi-geo-alt-fill me-1" aria-hidden="true"></i>Map
             </router-link>
           </li>
           <li class="nav-item" v-if="store.state.user && store.state.userRole === 'user'">
@@ -120,7 +120,7 @@ const logout = async () => {
   </div>
 
   <main id="main-content" tabindex="-1" role="main">
-    <RouterView />
+    <RouterView :key="$route.fullPath" />
   </main>
 
   <!-- Accessible Footer -->
@@ -131,9 +131,9 @@ const logout = async () => {
         <span>•</span>
         <router-link to="/event" class="text-decoration-none text-muted">Activities</router-link>
         <span>•</span>
-        <router-link to="/map" class="text-decoration-none text-muted">Interactive Map</router-link>
+        <router-link to="/map" class="text-decoration-none text-muted">Map</router-link>
         <span>•</span>
-        <router-link to="/login" class="text-decoration-none text-muted">Authentication</router-link>
+        <router-link to="/login" class="text-decoration-none text-muted">Log In</router-link>
       </div>
       <p class="mb-1">
         🌿 <strong>EcoEmpower</strong> — Empowering youth climate action through localized peer circles and community volunteering.

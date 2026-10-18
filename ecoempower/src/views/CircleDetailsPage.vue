@@ -5,13 +5,13 @@
         <i class="bi bi-arrow-left"></i> Back to Activities
       </router-link>
     </div>
-    <div class="row">
-      <!-- Circle Info -->
-      <div :class="store.state.user ? 'col-12 col-lg-7 mb-4' : 'col-12 mb-4'">
-        <div class="card shadow-sm h-100 border-0 rounded-4" v-if="circle">
+    <!-- Circle Overview Card -->
+    <div class="row mb-4">
+      <div class="col-12">
+        <div class="card shadow-sm border-0 rounded-4" v-if="circle">
           <div class="card-body p-4">
             <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
-              <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 rounded-pill">
+              <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 rounded-pill fw-semibold">
                 {{ circle.focusArea || 'Eco-Anxiety Support' }}
               </span>
               <span class="text-muted small">
@@ -27,7 +27,7 @@
             </div>
 
             <div class="d-flex gap-3 text-muted small mb-3 flex-wrap">
-              <span><i class="bi bi-geo-alt-fill me-1 text-danger"></i><strong>Location:</strong> {{ circle.location }}</span>
+              <span><i class="bi bi-geo-alt-fill me-1 text-danger"></i><strong>Venue:</strong> {{ circle.location }}</span>
               <span><i class="bi bi-clock-history me-1 text-success"></i><strong>Duration:</strong> 2 Contributed Hours</span>
               <span><i class="bi bi-shield-check me-1 text-primary"></i><strong>Status:</strong> {{ circle.status || 'Active' }}</span>
             </div>
@@ -39,29 +39,22 @@
               <div>
                 <i class="bi bi-check-circle-fill fs-5 me-2 text-success"></i>
                 <strong>You are registered for this circle!</strong>
-                <div class="small text-muted mt-1">Confirmed on {{ userRegistration?.eventDate || 'Upcoming Session' }} &bull; Certified for 2 volunteer hours</div>
+                <div class="small text-muted mt-1">Confirmed for {{ userRegistration?.eventDate || 'Upcoming Session' }} &bull; 2 volunteer hours</div>
               </div>
               <button class="btn btn-outline-danger btn-sm rounded-pill" @click="handleCancelRegistration">
                 Cancel Booking
               </button>
             </div>
 
+            <!-- Action buttons -->
             <div class="mt-4 pt-3 border-top d-flex gap-2 flex-wrap" v-if="store.state.user">
               <router-link :to="'/map?activityId=' + circle.id + '&type=circle'" class="btn btn-outline-success btn-sm rounded-pill px-3 shadow-sm">
                 <i class="bi bi-geo-alt-fill me-1"></i> View Venue & Directions on Map
               </router-link>
-              <a
-                href="https://calendly.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn btn-outline-info btn-sm rounded-pill px-3 shadow-sm"
-              >
-                <i class="bi bi-calendar-event me-1"></i> Sync with Calendly
-              </a>
             </div>
             <div class="mt-4 pt-3 border-top" v-else>
               <div class="alert alert-light border small text-muted d-flex align-items-center justify-content-between flex-wrap gap-2 mb-0 py-2 px-3">
-                <span><i class="bi bi-lock me-1"></i> Sign in to book slots, view interactive map, and participate.</span>
+                <span><i class="bi bi-lock me-1"></i> Sign in to book a session and view schedules.</span>
                 <router-link to="/login" class="btn btn-outline-success btn-sm rounded-pill px-3">Log In</router-link>
               </div>
             </div>
@@ -73,83 +66,123 @@
           </div>
         </div>
       </div>
-      
-      <!-- Appointment Booking & Conflict Management Card -->
-      <div class="col-12 col-lg-5 mb-4" v-if="store.state.user">
-        <div class="card shadow-sm border-0 rounded-4 bg-light h-100">
-          <div class="card-header bg-success text-white rounded-top-4 py-3">
-            <h5 class="card-title mb-0 fw-bold d-flex align-items-center gap-2">
-              <i class="bi bi-calendar-check-fill" aria-hidden="true"></i>
-              Circle Session Booking
-            </h5>
-          </div>
-          <div class="card-body p-4">
-            <p class="small text-muted mb-3">
-              Book your attendance slot with real-time calendar conflict check and Firestore synchronization.
-            </p>
+    </div>
 
-            <!-- Conflict Detection Warning -->
-            <div v-if="hasBookingConflict && !isUserRegistered" class="alert alert-warning py-2 px-3 small rounded-3 mb-3" role="alert">
-              <i class="bi bi-exclamation-triangle-fill me-1"></i>
-              <strong>Booking Conflict Detected:</strong> You already have a confirmed registration for <em>"{{ conflictingBooking?.activityTitle }}"</em> on <strong>{{ selectedBookingDate }}</strong>.
-            </div>
+    <!-- Booking Section -->
+    <div class="mb-5" v-if="store.state.user && circle">
+      <div class="mb-3">
+        <h3 class="fw-bold text-dark mb-0">Choose a Date</h3>
+      </div>
 
-            <div class="mb-3">
-              <label for="circleBookingDate" class="form-label fw-semibold small">Select Session Date</label>
-              <input
-                id="circleBookingDate"
-                type="date"
-                v-model="selectedBookingDate"
-                class="form-control form-control-sm"
-                :disabled="isUserRegistered"
+      <div class="row g-4">
+        <!-- Calendar -->
+        <div class="col-12 col-lg-7">
+          <div class="card shadow-sm border-0 rounded-4 overflow-hidden h-100">
+            <div class="card-body p-3">
+              <FullCalendarSchedule
+                :initialDate="selectedBookingDate"
+                :selectedDate="selectedBookingDate"
+                filterType="all"
+                height="450px"
+                @dateSelect="onCalendarDateSelect"
               />
             </div>
+          </div>
+        </div>
 
-            <div class="p-3 bg-white rounded-3 border mb-3 small">
-              <div class="d-flex justify-content-between py-1 border-bottom">
-                <span class="text-muted">Session Time:</span>
-                <span class="fw-semibold">10:00 AM - 12:00 PM (2 hrs)</span>
-              </div>
-              <div class="d-flex justify-content-between py-1 border-bottom">
-                <span class="text-muted">Firestore Storage:</span>
-                <span class="badge bg-success-subtle text-success">Synced Realtime</span>
-              </div>
-              <div class="d-flex justify-content-between py-1">
-                <span class="text-muted">Constraint Status:</span>
-                <span :class="hasBookingConflict ? 'text-danger fw-bold' : 'text-success fw-bold'">
-                  {{ hasBookingConflict ? 'Conflict on this Date' : 'Slot Available' }}
-                </span>
-              </div>
+        <!-- Booking Details -->
+        <div class="col-12 col-lg-5">
+          <div class="card shadow-sm border-0 rounded-4 bg-light h-100">
+            <div class="card-header bg-success text-white rounded-top-4 py-3">
+              <h5 class="card-title mb-0 fw-bold">Booking Details</h5>
             </div>
+            <div class="card-body p-4 d-flex flex-column justify-content-between">
+              <div>
+                <!-- Conflict warning -->
+                <div v-if="conflictingBooking" class="alert alert-warning py-2 px-3 small rounded-3 mb-3 border-warning" role="alert">
+                  <div class="fw-bold mb-1"><i class="bi bi-exclamation-triangle me-1"></i>Schedule Conflict</div>
+                  <div>You already have a booking for <strong>"{{ conflictingBooking.activityTitle }}"</strong> on {{ selectedBookingDate }}. Please choose a different date.</div>
+                </div>
 
-            <div v-if="bookingError" class="alert alert-danger py-2 px-3 small rounded-3 mb-3">
-              {{ bookingError }}
-            </div>
+                <!-- Already booked warning -->
+                <div v-else-if="alreadyBookedThisCircleOnDate" class="alert alert-info py-2 px-3 small rounded-3 mb-3" role="alert">
+                  <i class="bi bi-info-circle me-1"></i> You are already registered for this circle on {{ selectedBookingDate }}.
+                </div>
 
-            <div v-if="bookingSuccess" class="alert alert-success py-2 px-3 small rounded-3 mb-3">
-              {{ bookingSuccess }}
-            </div>
+                <!-- Past date warning -->
+                <div v-else-if="isPastDate" class="alert alert-secondary py-2 px-3 small rounded-3 mb-3" role="alert">
+                  <i class="bi bi-calendar-x me-1"></i> Please choose an upcoming date.
+                </div>
 
-            <div class="d-grid gap-2">
-              <button
-                type="button"
-                class="btn btn-success rounded-pill fw-bold py-2 shadow-sm"
-                @click="handleBookSlot"
-                :disabled="isBooking || isUserRegistered || hasBookingConflict"
-              >
-                <span v-if="isBooking" class="spinner-border spinner-border-sm me-2"></span>
-                <i v-else class="bi bi-calendar-plus me-1"></i>
-                {{ isUserRegistered ? 'Already Registered' : (hasBookingConflict ? 'Resolve Conflict to Book' : 'Confirm Circle Booking') }}
-              </button>
+                <!-- Available notice -->
+                <div v-else class="text-success small mb-3 fw-medium">
+                  <i class="bi bi-check-circle me-1"></i> Available on {{ selectedBookingDate }}
+                </div>
 
-              <a
-                href="https://calendly.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn btn-outline-secondary btn-sm rounded-pill text-center mt-1"
-              >
-                <i class="bi bi-box-arrow-up-right me-1"></i> Open Calendly Scheduler
-              </a>
+                <!-- Date & Time Slot Selector -->
+                <div class="row g-2 mb-3">
+                  <div class="col-12 col-sm-6">
+                    <label for="circleBookingDate" class="form-label fw-semibold small">Date</label>
+                    <input
+                      id="circleBookingDate"
+                      type="date"
+                      v-model="selectedBookingDate"
+                      class="form-control form-control-sm"
+                    />
+                  </div>
+                  <div class="col-12 col-sm-6">
+                    <label for="circleBookingTime" class="form-label fw-semibold small">Time Slot</label>
+                    <select id="circleBookingTime" v-model="selectedBookingTime" class="form-select form-select-sm">
+                      <option value="10:00">10:00 AM (Morning Circle)</option>
+                      <option value="14:00">02:00 PM (Afternoon Support)</option>
+                      <option value="18:00">06:00 PM (Evening Session)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Summary Panel -->
+                <div class="p-3 bg-white rounded-3 border mb-3 small">
+                  <div class="d-flex justify-content-between py-1 border-bottom">
+                    <span class="text-muted">Circle:</span>
+                    <span class="fw-semibold text-truncate ms-2">{{ circle.name }}</span>
+                  </div>
+                  <div class="d-flex justify-content-between py-1 border-bottom">
+                    <span class="text-muted">Time:</span>
+                    <span class="fw-semibold">{{ selectedBookingDate }} at {{ selectedBookingTime }}</span>
+                  </div>
+                  <div class="d-flex justify-content-between py-1">
+                    <span class="text-muted">Status:</span>
+                    <span v-if="conflictingBooking" class="badge bg-warning text-dark">Conflict</span>
+                    <span v-else-if="alreadyBookedThisCircleOnDate" class="badge bg-info text-dark">Booked</span>
+                    <span v-else-if="isPastDate" class="badge bg-secondary">Past Date</span>
+                    <span v-else class="badge bg-success">Available</span>
+                  </div>
+                </div>
+
+                <div v-if="bookingError" class="alert alert-danger py-2 px-3 small rounded-3 mb-3">
+                  {{ bookingError }}
+                </div>
+
+                <div v-if="bookingSuccess" class="alert alert-success py-2 px-3 small rounded-3 mb-3">
+                  {{ bookingSuccess }}
+                </div>
+              </div>
+
+              <div class="d-grid gap-2 mt-3">
+                <button
+                  type="button"
+                  class="btn btn-success rounded-pill fw-bold py-2 shadow-sm"
+                  @click="handleBookSlot"
+                  :disabled="isBooking || !!conflictingBooking || !!alreadyBookedThisCircleOnDate || isPastDate"
+                >
+                  <span v-if="isBooking" class="spinner-border spinner-border-sm me-2"></span>
+                  <i v-else class="bi bi-calendar-plus me-1"></i>
+                  <span v-if="conflictingBooking">Unavailable (Date Conflict)</span>
+                  <span v-else-if="alreadyBookedThisCircleOnDate">Already Booked</span>
+                  <span v-else-if="isPastDate">Choose Upcoming Date</span>
+                  <span v-else>Confirm Booking</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -167,8 +200,8 @@
                 <option value="newest">Newest First</option>
                 <option value="highest">Highest Rating</option>
               </select>
-              <button class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-medium hover-scale" @click="showReviewForm ? (showReviewForm = false) : openReviewForm()" v-if="store.state.user">
-                {{ showReviewForm ? 'Cancel' : (userReview ? 'Edit your Review' : 'Write a Review') }}
+              <button class="btn btn-sm btn-outline-success rounded-pill px-3 fw-medium hover-scale" @click="showReviewForm ? (showReviewForm = false) : openReviewForm()" v-if="store.state.user">
+                {{ showReviewForm ? 'Cancel' : (userReview ? 'Edit Review' : 'Write a Review') }}
               </button>
               <span v-else class="text-muted small align-self-center">Log in to write a review.</span>
             </div>
@@ -189,14 +222,14 @@
                 <span class="me-2" style="width: 15px;">{{ 6-n }}</span>
                 <i class="bi bi-star-fill text-warning me-2"></i>
                 <div class="progress flex-grow-1 bg-light" style="height: 8px;">
-                  <div class="progress-bar bg-warning" role="progressbar" :style="{ width: getRatingPercentage(6-n) + '%' }"></div>
+                  <div class="progress-bar bg-success" role="progressbar" :style="{ width: getRatingPercentage(6-n) + '%' }"></div>
                 </div>
               </div>
             </div>
           </div>
           
           <div class="card-body p-4 bg-transparent border-bottom" v-if="showReviewForm && store.state.user">
-            <h5 class="fw-bold mb-3">{{ userReview ? 'Update your rating' : 'Submit your rating' }}</h5>
+            <h5 class="fw-bold mb-3">{{ userReview ? 'Update Rating' : 'Submit Rating' }}</h5>
             <form @submit.prevent="submitReview" class="p-3 bg-white rounded-3 shadow-sm mb-3 border">
               <div class="mb-3">
                 <label class="form-label d-block text-muted fw-medium">Rating</label>
@@ -205,7 +238,7 @@
               </div>
               <div class="mb-3">
                 <label for="reviewText" class="form-label text-muted fw-medium">Review</label>
-                <textarea id="reviewText" v-model="newReview.text" rows="3" class="form-control" placeholder="Share your experience..."></textarea>
+                <textarea id="reviewText" v-model="newReview.text" rows="3" class="form-control" placeholder="Share experience..."></textarea>
                 <div v-if="reviewErrors.text" class="text-danger mt-1 small">{{ reviewErrors.text }}</div>
               </div>
               <button type="submit" class="btn btn-primary rounded-pill px-4 fw-medium hover-scale" :disabled="reviewSubmitting">
@@ -227,7 +260,7 @@
               <p class="mb-1">{{ review.text }}</p>
             </li>
             <li class="list-group-item text-muted text-center py-4 bg-transparent" v-if="reviews.length === 0">
-              No reviews yet. Be the first to review this wellness circle!
+              No reviews recorded yet. Be the first to review this wellness circle.
             </li>
           </ul>
         </div>
@@ -242,6 +275,7 @@ import { ref, computed } from 'vue'
 import { useStore } from '../services/store'
 import { useRoute } from 'vue-router'
 import Rating from 'primevue/rating'
+import FullCalendarSchedule from '../components/FullCalendarSchedule.vue'
 
 const store = useStore()
 const route = useRoute()
@@ -253,9 +287,14 @@ const circle = computed(() => {
 
 // Appointment Booking & Constraint Management
 const selectedBookingDate = ref(new Date().toISOString().split('T')[0])
+const selectedBookingTime = ref('10:00')
 const isBooking = ref(false)
 const bookingError = ref('')
 const bookingSuccess = ref('')
+
+const onCalendarDateSelect = (dateStr) => {
+  selectedBookingDate.value = dateStr
+}
 
 const userRegistration = computed(() => {
   if (!store.state.user) return null
@@ -278,7 +317,21 @@ const conflictingBooking = computed(() => {
   )
 })
 
-const hasBookingConflict = computed(() => !!conflictingBooking.value)
+const alreadyBookedThisCircleOnDate = computed(() => {
+  if (!store.state.user || !selectedBookingDate.value) return null
+  return store.state.signups.find(
+    s => s.userEmail === store.state.user.email &&
+         s.eventDate === selectedBookingDate.value &&
+         s.activityId === circleId &&
+         s.status === 'confirmed'
+  )
+})
+
+const isPastDate = computed(() => {
+  if (!selectedBookingDate.value) return false
+  const today = new Date().toISOString().split('T')[0]
+  return selectedBookingDate.value < today
+})
 
 const handleBookSlot = async () => {
   if (!store.state.user) return
@@ -288,20 +341,17 @@ const handleBookSlot = async () => {
 
   try {
     const res = await store.signUpForActivity({
-      activityId: circleId,
-      activityTitle: circle.value?.name || 'Wellness Circle',
-      activityType: 'circle',
-      userEmail: store.state.user.email,
-      userName: store.state.user.email.split('@')[0],
-      eventDate: selectedBookingDate.value,
-      location: circle.value?.location || 'Melbourne, VIC',
+      activity: circle.value,
+      user: store.state.user,
+      bookingDate: selectedBookingDate.value,
+      bookingTime: selectedBookingTime.value,
       hours: 2
     })
 
     if (res.conflict) {
       bookingError.value = res.message
     } else {
-      bookingSuccess.value = 'Session booking confirmed and saved to Firestore!'
+      bookingSuccess.value = 'Your wellness circle session has been successfully booked!'
     }
   } catch (err) {
     bookingError.value = err.message || 'Failed to book slot.'
@@ -312,7 +362,7 @@ const handleBookSlot = async () => {
 
 const handleCancelRegistration = async () => {
   if (!userRegistration.value) return
-  if (confirm('Are you sure you want to cancel this booking?')) {
+  if (confirm('Confirm cancellation of this booking?')) {
     await store.cancelSignup(userRegistration.value.id)
     bookingSuccess.value = 'Registration cancelled.'
   }

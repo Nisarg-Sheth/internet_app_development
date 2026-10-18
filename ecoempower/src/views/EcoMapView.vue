@@ -4,10 +4,10 @@
     <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
       <div>
         <h1 class="h2 text-success fw-bold mb-1">
-          <i class="bi bi-geo-alt-fill me-2" aria-hidden="true"></i>Interactive Map & Navigation (Mapbox)
+          <i class="bi bi-geo-alt-fill me-2" aria-hidden="true"></i>Eco Map
         </h1>
         <p class="text-muted mb-0">
-          Find local climate action venues, search places of interest, and plan eco-friendly routes.
+          Find local climate action venues, search places of interest, and get directions.
         </p>
       </div>
 
@@ -52,13 +52,13 @@
       </button>
     </div>
     <div class="row g-3 mb-4">
-      <!-- Feature 1: Mapbox Geocoding Search -->
+      <!-- Venue & Place Search -->
       <div class="col-12 col-lg-6">
         <div class="card shadow-sm border-0 h-100 rounded-4">
           <div class="card-header bg-white border-0 pt-3 pb-2">
             <h6 class="fw-bold mb-0 text-primary d-flex align-items-center gap-2">
               <i class="bi bi-search" aria-hidden="true"></i>
-              Feature 1: Search Places of Interest (Mapbox Geocoding)
+              Search Venues & Places of Interest
             </h6>
           </div>
           <div class="card-body pt-1">
@@ -70,7 +70,7 @@
                 v-model="searchQuery"
                 class="form-control"
                 placeholder="Search venue or address (e.g. Royal Botanic Gardens)..."
-                aria-label="Search places with Mapbox Geocoding"
+                aria-label="Search places"
               />
               <button class="btn btn-primary px-3" type="submit" :disabled="isSearching">
                 <span v-if="isSearching" class="spinner-border spinner-border-sm" role="status"></span>
@@ -95,13 +95,13 @@
         </div>
       </div>
 
-      <!-- Feature 2: Mapbox Route Planning & Trip Info -->
+      <!-- Route Navigation & Trip Info -->
       <div class="col-12 col-lg-6">
         <div class="card shadow-sm border-0 h-100 rounded-4">
           <div class="card-header bg-white border-0 pt-3 pb-2">
             <h6 class="fw-bold mb-0 text-success d-flex align-items-center gap-2">
               <i class="bi bi-signpost-split-fill" aria-hidden="true"></i>
-              Feature 2: Route Navigation & Trip Info (Mapbox Directions)
+              Route Navigation & Trip Directions
             </h6>
           </div>
           <div class="card-body pt-1">
@@ -162,18 +162,18 @@
         <div class="card shadow-sm border-0 rounded-4 overflow-hidden">
           <div class="card-header bg-white py-2 px-3 d-flex justify-content-between align-items-center border-0">
             <span class="small fw-semibold text-muted">
-              Mapbox GL Map • Showing <strong>{{ activityVenues.length }}</strong> local activity venues
+              Showing <strong>{{ activityVenues.length }}</strong> local activity venues
             </span>
             <div class="d-flex gap-2">
               <span class="badge bg-primary text-white"><i class="bi bi-calendar-event me-1"></i>Events</span>
               <span class="badge bg-success text-white"><i class="bi bi-heart-pulse me-1"></i>Circles</span>
             </div>
           </div>
-          <!-- Mapbox Map Canvas -->
+          <!-- Map Canvas -->
           <div
             id="mapboxContainer"
             role="region"
-            aria-label="Interactive Map showing eco venues and planned navigation routes"
+            aria-label="Map showing activity venues and navigation routes"
             tabindex="0"
             style="height: 540px; width: 100%;"
           ></div>
@@ -352,7 +352,10 @@ const addVenueMarkers = () => {
             ${venue.title || venue.name}
           </a>
         </h6>
-        <p style="margin: 0 0 8px 0; font-size: 12px; color: #555;">${venue.location}</p>
+        <p style="margin: 0 0 2px 0; font-size: 12px; color: ${isEvent ? '#0d6efd' : '#198754'}; font-weight: 600;">
+          📅 ${isEvent ? (venue.date || 'Upcoming') : (venue.meetingDay || 'Weekly Sessions')}
+        </p>
+        <p style="margin: 0 0 8px 0; font-size: 12px; color: #555;">📍 ${venue.location}</p>
         <div style="display: flex; flex-direction: column; gap: 4px;">
           <button id="btn-open-activity-${venue.id}" style="width: 100%; padding: 6px 8px; font-size: 12px; background: #0d6efd; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">
             Open Activity Details ➔
@@ -429,7 +432,7 @@ const openActivity = (venue, isEvent) => {
   }
 }
 
-// Feature 1: Mapbox Geocoding Search
+// Place search
 const searchPlace = async () => {
   if (!searchQuery.value.trim()) return
   isSearching.value = true
@@ -497,7 +500,7 @@ const locateUser = () => {
   )
 }
 
-// Feature 2: Mapbox Directions API & Trip Information
+// Route directions and trip information
 const calculateMapboxRoute = async () => {
   isRouting.value = true
   tripInfo.value = null

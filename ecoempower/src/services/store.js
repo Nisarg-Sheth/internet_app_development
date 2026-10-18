@@ -37,10 +37,10 @@ const defaultSignups = [
     activityType: 'event',
     activityTitle: 'Urban Micro-Forest Planting',
     location: 'Yarra Bend Park, Melbourne',
-    eventDate: '2026-08-20',
+    eventDate: '2026-10-22',
     hours: 4,
     status: 'confirmed',
-    bookedAt: '2026-08-01T10:00:00.000Z'
+    bookedAt: '2026-10-01T10:00:00.000Z'
   },
   {
     id: 'sgn-2',
@@ -51,10 +51,10 @@ const defaultSignups = [
     activityType: 'event',
     activityTitle: 'Coastal Dune Restoration & Clean-Up',
     location: 'St Kilda Foreshore, Melbourne',
-    eventDate: '2026-08-24',
+    eventDate: '2026-11-12',
     hours: 3.5,
     status: 'confirmed',
-    bookedAt: '2026-08-03T14:30:00.000Z'
+    bookedAt: '2026-10-03T14:30:00.000Z'
   },
   {
     id: 'sgn-3',
@@ -65,10 +65,10 @@ const defaultSignups = [
     activityType: 'event',
     activityTitle: 'Urban Micro-Forest Planting',
     location: 'Yarra Bend Park, Melbourne',
-    eventDate: '2026-08-20',
+    eventDate: '2026-10-22',
     hours: 4,
     status: 'confirmed',
-    bookedAt: '2026-08-04T09:15:00.000Z'
+    bookedAt: '2026-10-04T09:15:00.000Z'
   },
   {
     id: 'sgn-4',
@@ -79,10 +79,10 @@ const defaultSignups = [
     activityType: 'event',
     activityTitle: 'Youth Climate Anxiety Circle',
     location: 'Brunswick Community Hub, Melbourne',
-    eventDate: '2026-08-28',
+    eventDate: '2026-10-28',
     hours: 2.5,
     status: 'confirmed',
-    bookedAt: '2026-08-05T11:00:00.000Z'
+    bookedAt: '2026-10-05T11:00:00.000Z'
   }
 ]
 

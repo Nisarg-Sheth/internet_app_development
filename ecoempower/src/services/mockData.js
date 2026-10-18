@@ -6,7 +6,7 @@ export const mockYouthEvents = [
     id: 1,
     title: 'Local Park Clean-up',
     category: 'Conservation',
-    date: '2026-10-15',
+    date: '2026-10-24',
     location: 'Sunshine West Reserve',
     coordinates: [-37.7942, 144.8211],
     capacity: 50,

@@ -83,32 +83,29 @@ const authPromise = new Promise((resolve) => {
   authResolve = resolve
 })
 
-onAuthStateChanged(auth, (user) => {
+onAuthStateChanged(auth, async (user) => {
   const store = useStore()
   store.setUser(user)
+
+  if (user) {
+    try {
+      const docSnap = await getDoc(doc(db, 'users', user.uid))
+      if (docSnap.exists()) {
+        store.setRole(docSnap.data().role)
+      } else {
+        store.setRole('user')
+      }
+    } catch (e) {
+      console.error('Error fetching user role:', e)
+      store.setRole('user')
+    }
+  } else {
+    store.setRole(null)
+  }
 
   if (!isAuthReady) {
     isAuthReady = true
     authResolve()
-  }
-
-  if (user) {
-    const fetchRole = async () => {
-      try {
-        const docSnap = await getDoc(doc(db, 'users', user.uid))
-        if (docSnap.exists()) {
-          store.setRole(docSnap.data().role)
-        } else {
-          store.setRole('user')
-        }
-      } catch (e) {
-        console.error('Error fetching user role:', e)
-        store.setRole('user')
-      }
-    }
-    fetchRole()
-  } else {
-    store.setRole(null)
   }
 })
 
