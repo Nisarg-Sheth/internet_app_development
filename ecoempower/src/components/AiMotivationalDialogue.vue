@@ -3,7 +3,7 @@
     class="ai-motivational-widget position-fixed start-0 bottom-0 m-3 z-3"
     style="max-width: 380px; width: calc(100vw - 32px);"
     role="region"
-    aria-label="AI Motivational Dialogue"
+    aria-label="AI Eco-Anxiety Support Dialogue"
   >
     <!-- Collapsed Floating Trigger Bubble -->
     <button
@@ -12,13 +12,13 @@
       class="btn btn-success rounded-pill shadow-lg py-2 px-3 d-flex align-items-center gap-2 border-2 border-white hover-scale"
       @click="isCollapsed = false"
       aria-expanded="false"
-      aria-label="Open AI Motivational Coach"
-      title="Click for an AI motivational quote"
+      aria-label="Open AI Eco-Anxiety Nudge"
+      title="Click for a mindful eco-anxiety nudge"
     >
       <span class="ai-sparkle-icon">
-        <i class="bi bi-stars fs-5 text-warning"></i>
+        <i class="bi bi-heart-pulse-fill fs-5 text-warning"></i>
       </span>
-      <span class="fw-bold small text-white">AI Inspiration</span>
+      <span class="fw-bold small text-white">Mindful Eco Nudge</span>
       <span class="badge bg-white text-success rounded-pill small py-1 px-2" style="font-size: 0.65rem;">
         Gemini
       </span>
@@ -33,11 +33,11 @@
       <div class="card-header bg-gradient-success text-white py-2 px-3 d-flex justify-content-between align-items-center">
         <div class="d-flex align-items-center gap-2">
           <div class="ai-badge-circle bg-white text-success d-flex align-items-center justify-content-center shadow-sm">
-            <i class="bi bi-stars"></i>
+            <i class="bi bi-heart-pulse-fill"></i>
           </div>
           <div>
-            <span class="fw-bold small d-block mb-0 lh-1">EcoEmpower AI</span>
-            <small class="text-white-50" style="font-size: 0.72rem;">Powered by Google Gemini</small>
+            <span class="fw-bold small d-block mb-0 lh-1">Eco-Anxiety Support</span>
+            <small class="text-white-50" style="font-size: 0.72rem;">Mindful Gemini AI Grounding</small>
           </div>
         </div>
 
@@ -55,7 +55,7 @@
             type="button"
             class="btn btn-sm btn-icon-round text-white py-0 px-1"
             @click="isDismissed = true"
-            aria-label="Dismiss motivational dialogue"
+            aria-label="Dismiss dialogue"
             title="Close"
           >
             <i class="bi bi-x-lg"></i>
@@ -65,12 +65,12 @@
 
       <!-- Dialogue Body -->
       <div class="card-body p-3 bg-light">
-        <!-- Quote or Error Display Area -->
+        <!-- Nudge or Error Display Area -->
         <div class="speech-bubble bg-white p-3 rounded-3 shadow-sm border position-relative">
           <!-- Loading State -->
           <div v-if="isLoading" class="text-center py-3 text-muted">
             <div class="spinner-grow spinner-grow-sm text-success me-2" role="status"></div>
-            <span class="small fst-italic">Consulting Gemini AI...</span>
+            <span class="small fst-italic">Tuning into mindful eco-support...</span>
           </div>
 
           <!-- Error State (Connection / Offline) -->
@@ -84,21 +84,24 @@
             </p>
           </div>
 
-          <!-- Live AI Quote State -->
+          <!-- Live AI Gentle Urge State -->
           <div v-else aria-live="polite">
-            <p class="mb-2 text-dark small fw-medium quote-text">
-              <i class="bi bi-quote text-success fs-5 me-1"></i>
-              {{ quoteData.quote }}
-            </p>
+            <div class="d-flex align-items-start gap-2 mb-2">
+              <i class="bi bi-flower1 text-success fs-5 mt-1 flex-shrink-0"></i>
+              <p class="mb-0 text-dark small fw-medium urge-text">
+                {{ urgeData.urge }}
+              </p>
+            </div>
+
             <div class="d-flex justify-content-between align-items-center flex-wrap pt-2 border-top">
-              <span class="text-muted small fst-italic" style="font-size: 0.78rem;">
-                — {{ quoteData.author }}
+              <span class="text-muted small" style="font-size: 0.78rem;">
+                <i class="bi bi-heart me-1 text-success"></i>Be gentle with yourself
               </span>
               <span
                 class="badge rounded-pill bg-success-subtle text-success-emphasis border border-success-subtle"
                 style="font-size: 0.65rem;"
               >
-                <i class="bi bi-lightning-charge-fill me-1"></i>
+                <i class="bi bi-stars me-1"></i>
                 Gemini Live
               </span>
             </div>
@@ -115,12 +118,14 @@
           <button
             type="button"
             class="btn btn-outline-success btn-sm rounded-pill px-3 py-1 shadow-sm d-flex align-items-center gap-1"
-            @click="generateQuote"
-            :disabled="isLoading"
-            :aria-label="errorMessage ? 'Retry connecting to Gemini' : 'Generate new quote'"
+            @click="generateNudge"
+            :disabled="isLoading || cooldownSeconds > 0"
+            :aria-label="errorMessage ? 'Retry connecting to Gemini' : 'Get another mindful urge'"
           >
             <i class="bi bi-arrow-clockwise" :class="{ 'spin-animation': isLoading }"></i>
-            <span class="small fw-semibold">{{ errorMessage ? 'Try Again' : 'New Quote' }}</span>
+            <span class="small fw-semibold">
+              {{ cooldownSeconds > 0 ? `Wait (${cooldownSeconds}s)` : (errorMessage ? 'Try Again' : 'New Nudge') }}
+            </span>
           </button>
         </div>
       </div>
@@ -141,43 +146,60 @@ const isCollapsed = ref(false)
 const isDismissed = ref(false)
 const isLoading = ref(false)
 const errorMessage = ref('')
+const cooldownSeconds = ref(0)
+let cooldownTimer = null
 
-const quoteData = ref({
-  quote: '',
-  author: 'EcoEmpower Gemini AI',
+const urgeData = ref({
+  urge: '',
+  model: 'gemini-flash-latest',
   isAi: true
 })
 
 const isNetworkOffline = computed(() => {
-  return typeof navigator !== 'undefined' && !navigator.onLine
+  return typeof navigator !== 'undefined' && navigator.onLine === false
 })
 
-const generateQuote = async () => {
+const startCooldown = (seconds = 3) => {
+  cooldownSeconds.value = seconds
+  clearInterval(cooldownTimer)
+  cooldownTimer = setInterval(() => {
+    cooldownSeconds.value--
+    if (cooldownSeconds.value <= 0) {
+      clearInterval(cooldownTimer)
+      cooldownTimer = null
+    }
+  }, 1000)
+}
+
+const generateNudge = async () => {
   // If user is offline, immediately show connection error without falling back to pre-written quotes
-  if (typeof navigator !== 'undefined' && !navigator.onLine) {
-    errorMessage.value = 'Could not connect, check your internet connection'
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    errorMessage.value = 'could not connect, check your internet connection'
     return
   }
+
+  if (cooldownSeconds.value > 0) return
 
   isLoading.value = true
   errorMessage.value = ''
 
   try {
     const context = route.path.includes('profile')
-      ? 'personal growth and youth eco-identity'
-      : (route.path.includes('dashboard') ? 'volunteer achievements and dedication' : 'climate action')
+      ? 'profile'
+      : (route.path.includes('dashboard') ? 'dashboard' : 'wellness')
     const result = await fetchMotivationalQuote(context)
-    quoteData.value = result
+    urgeData.value = result
     errorMessage.value = ''
+    startCooldown(3)
   } catch (err) {
-    if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      errorMessage.value = 'Could not connect, check your internet connection'
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      errorMessage.value = 'could not connect, check your internet connection'
     } else if (err.message && err.message.includes('internet')) {
-      errorMessage.value = 'Could not connect, check your internet connection'
+      errorMessage.value = 'could not connect, check your internet connection'
     } else {
       errorMessage.value = 'Error: could not connect, try again later'
     }
-    console.warn('AI quote generation notice:', err.message)
+    console.warn('AI eco-anxiety nudge notice:', err.message)
   } finally {
     isLoading.value = false
   }
@@ -185,7 +207,7 @@ const generateQuote = async () => {
 
 const handleOnlineEvent = () => {
   if (errorMessage.value) {
-    generateQuote()
+    generateNudge()
   }
 }
 
@@ -196,18 +218,19 @@ const handleOfflineEvent = () => {
 onMounted(() => {
   window.addEventListener('online', handleOnlineEvent)
   window.addEventListener('offline', handleOfflineEvent)
-  generateQuote()
+  generateNudge()
 })
 
 onUnmounted(() => {
   window.removeEventListener('online', handleOnlineEvent)
   window.removeEventListener('offline', handleOfflineEvent)
+  if (cooldownTimer) clearInterval(cooldownTimer)
 })
 
 // Update quote context when navigating between profile and dashboard
 watch(() => route.path, (newPath) => {
   if (newPath === '/profile' || newPath === '/dashboard') {
-    generateQuote()
+    generateNudge()
   }
 })
 </script>
@@ -244,7 +267,7 @@ watch(() => route.path, (newPath) => {
   background: rgba(255, 255, 255, 0.35);
 }
 
-.quote-text {
+.urge-text {
   line-height: 1.5;
   font-size: 0.88rem;
 }

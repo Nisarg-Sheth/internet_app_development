@@ -44,7 +44,7 @@
                   <small class="text-primary fw-semibold"><i class="bi bi-clock-history me-1"></i>{{ act.hours }} hours</small>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                  <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill">{{ act.date }}</span>
+                  <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle rounded-pill">{{ act.date }}</span>
                   <router-link
                     :to="'/map?activityId=' + act.activityId + '&type=' + act.activityType"
                     class="btn btn-outline-success btn-sm rounded-pill py-0 px-2 small"

@@ -289,3 +289,4 @@ exports.communityImpact = functions.https.onRequest((req, res) => {
   return cors(req, res, () => res.status(200).json(mockApiImpact))
 })
 exports.impact = exports.communityImpact
+
