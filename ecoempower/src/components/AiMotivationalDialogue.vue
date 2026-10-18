@@ -1,184 +1,93 @@
 <template>
-  <div
-    class="ai-motivational-widget position-fixed start-0 bottom-0 m-3 z-3"
-    style="max-width: 380px; width: calc(100vw - 32px);"
+  <!-- Only pops up when a message is ready -->
+  <aside
+    v-if="isVisible && (currentUrge || errorMessage)"
+    class="eco-nudge-toast position-fixed start-0 bottom-0 m-3 z-3 bg-white border shadow-sm rounded-3 p-3 animate-slide-up"
+    style="max-width: 320px; width: calc(100vw - 32px);"
     role="region"
-    aria-label="AI Eco-Anxiety Support Dialogue"
+    aria-label="Eco-anxiety support message"
   >
-    <!-- Collapsed Floating Trigger Bubble -->
-    <button
-      v-if="isCollapsed"
-      type="button"
-      class="btn btn-success rounded-pill shadow-lg py-2 px-3 d-flex align-items-center gap-2 border-2 border-white hover-scale"
-      @click="isCollapsed = false"
-      aria-expanded="false"
-      aria-label="Open AI Eco-Anxiety Nudge"
-      title="Click for a mindful eco-anxiety nudge"
-    >
-      <span class="ai-sparkle-icon">
-        <i class="bi bi-heart-pulse-fill fs-5 text-warning"></i>
+    <!-- Top row: title & actions -->
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <span class="small fw-bold text-success d-flex align-items-center gap-1">
+        🌱 Eco Motivation ✨ AI
       </span>
-      <span class="fw-bold small text-white">Mindful Eco Nudge</span>
-      <span class="badge bg-white text-success rounded-pill small py-1 px-2" style="font-size: 0.65rem;">
-        Gemini
-      </span>
-    </button>
-
-    <!-- Expanded Floating Dialogue Card -->
-    <div
-      v-else
-      class="card shadow-lg border-0 rounded-4 overflow-hidden animate-slide-up bg-white"
-    >
-      <!-- Header -->
-      <div class="card-header bg-gradient-success text-white py-2 px-3 d-flex justify-content-between align-items-center">
-        <div class="d-flex align-items-center gap-2">
-          <div class="ai-badge-circle bg-white text-success d-flex align-items-center justify-content-center shadow-sm">
-            <i class="bi bi-heart-pulse-fill"></i>
-          </div>
-          <div>
-            <span class="fw-bold small d-block mb-0 lh-1">Eco-Anxiety Support</span>
-            <small class="text-white-50" style="font-size: 0.72rem;">Mindful Gemini AI Grounding</small>
-          </div>
-        </div>
-
-        <div class="d-flex align-items-center gap-1">
-          <button
-            type="button"
-            class="btn btn-sm btn-icon-round text-white py-0 px-1"
-            @click="isCollapsed = true"
-            aria-label="Minimize dialogue"
-            title="Minimize"
-          >
-            <i class="bi bi-dash-lg"></i>
-          </button>
-          <button
-            type="button"
-            class="btn btn-sm btn-icon-round text-white py-0 px-1"
-            @click="isDismissed = true"
-            aria-label="Dismiss dialogue"
-            title="Close"
-          >
-            <i class="bi bi-x-lg"></i>
-          </button>
-        </div>
-      </div>
-
-      <!-- Dialogue Body -->
-      <div class="card-body p-3 bg-light">
-        <!-- Nudge or Error Display Area -->
-        <div class="speech-bubble bg-white p-3 rounded-3 shadow-sm border position-relative">
-          <!-- Loading State -->
-          <div v-if="isLoading" class="text-center py-3 text-muted">
-            <div class="spinner-grow spinner-grow-sm text-success me-2" role="status"></div>
-            <span class="small fst-italic">Tuning into mindful eco-support...</span>
-          </div>
-
-          <!-- Error State (Connection / Offline) -->
-          <div v-else-if="errorMessage" class="text-center py-2" role="alert">
-            <div class="mb-2">
-              <i v-if="isNetworkOffline" class="bi bi-wifi-off text-warning fs-3"></i>
-              <i v-else class="bi bi-exclamation-triangle-fill text-danger fs-3"></i>
-            </div>
-            <p class="mb-0 text-danger small fw-semibold">
-              {{ errorMessage }}
-            </p>
-          </div>
-
-          <!-- Live AI Gentle Urge State -->
-          <div v-else aria-live="polite">
-            <div class="d-flex align-items-start gap-2 mb-2">
-              <i class="bi bi-flower1 text-success fs-5 mt-1 flex-shrink-0"></i>
-              <p class="mb-0 text-dark small fw-medium urge-text">
-                {{ urgeData.urge }}
-              </p>
-            </div>
-
-            <div class="d-flex justify-content-between align-items-center flex-wrap pt-2 border-top">
-              <span class="text-muted small" style="font-size: 0.78rem;">
-                <i class="bi bi-heart me-1 text-success"></i>Be gentle with yourself
-              </span>
-              <span
-                class="badge rounded-pill bg-success-subtle text-success-emphasis border border-success-subtle"
-                style="font-size: 0.65rem;"
-              >
-                <i class="bi bi-stars me-1"></i>
-                Gemini Live
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Quick Interaction Bar -->
-        <div class="d-flex justify-content-between align-items-center mt-3 pt-1">
-          <span class="text-muted small" style="font-size: 0.75rem;">
-            <i class="bi bi-person-heart text-danger me-1"></i>
-            {{ store.state.user?.displayName || 'Eco Hero' }}
-          </span>
-
-          <button
-            type="button"
-            class="btn btn-outline-success btn-sm rounded-pill px-3 py-1 shadow-sm d-flex align-items-center gap-1"
-            @click="generateNudge"
-            :disabled="isLoading || cooldownSeconds > 0"
-            :aria-label="errorMessage ? 'Retry connecting to Gemini' : 'Get another mindful urge'"
-          >
-            <i class="bi bi-arrow-clockwise" :class="{ 'spin-animation': isLoading }"></i>
-            <span class="small fw-semibold">
-              {{ cooldownSeconds > 0 ? `Wait (${cooldownSeconds}s)` : (errorMessage ? 'Try Again' : 'New Nudge') }}
-            </span>
-          </button>
-        </div>
+      <div class="d-flex align-items-center gap-2">
+        <button
+          type="button"
+          class="btn btn-sm btn-link text-muted p-0 text-decoration-none"
+          @click="fetchUrge"
+          :disabled="isLoading || cooldown > 0"
+          :title="cooldown > 0 ? `Wait ${cooldown}s` : 'New message'"
+          aria-label="Get another message"
+        >
+          <i class="bi bi-arrow-clockwise" :class="{ 'spin-icon': isLoading }"></i>
+        </button>
+        <button
+          type="button"
+          class="btn-close"
+          style="font-size: 0.65rem;"
+          @click="isVisible = false"
+          aria-label="Close message"
+        ></button>
       </div>
     </div>
-  </div>
+
+    <!-- Message text (no nested speech bubbles or extra boxes) -->
+    <div v-if="errorMessage" class="small text-danger fw-semibold">
+      {{ errorMessage }}
+    </div>
+    <div v-else class="small text-dark lh-sm">
+      {{ currentUrge }}
+    </div>
+  </aside>
+
+  <!-- Discreet trigger button when closed -->
+  <button
+    v-else-if="!isVisible"
+    type="button"
+    class="btn btn-sm btn-light border shadow-sm rounded-pill position-fixed start-0 bottom-0 m-3 z-3 py-1 px-3 d-flex align-items-center gap-1 text-success fw-semibold"
+    @click="openDialogue"
+    aria-label="Open Eco Motivation message"
+    title="Open Eco Motivation message"
+  >
+    🌱 <span class="small">Eco Motivation</span>
+  </button>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { useStore } from '../services/store'
 import { fetchMotivationalQuote } from '../services/geminiService'
 
 const route = useRoute()
-const store = useStore()
-
-const isCollapsed = ref(false)
-const isDismissed = ref(false)
+const isVisible = ref(false)
 const isLoading = ref(false)
+const currentUrge = ref('')
 const errorMessage = ref('')
-const cooldownSeconds = ref(0)
+const cooldown = ref(0)
 let cooldownTimer = null
 
-const urgeData = ref({
-  urge: '',
-  model: 'gemini-flash-latest',
-  isAi: true
-})
-
-const isNetworkOffline = computed(() => {
-  return typeof navigator !== 'undefined' && navigator.onLine === false
-})
-
 const startCooldown = (seconds = 3) => {
-  cooldownSeconds.value = seconds
+  cooldown.value = seconds
   clearInterval(cooldownTimer)
   cooldownTimer = setInterval(() => {
-    cooldownSeconds.value--
-    if (cooldownSeconds.value <= 0) {
+    cooldown.value--
+    if (cooldown.value <= 0) {
       clearInterval(cooldownTimer)
       cooldownTimer = null
     }
   }, 1000)
 }
 
-const generateNudge = async () => {
-  // If user is offline, immediately show connection error without falling back to pre-written quotes
+const fetchUrge = async () => {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     errorMessage.value = 'could not connect, check your internet connection'
+    isVisible.value = true
     return
   }
 
-  if (cooldownSeconds.value > 0) return
+  if (cooldown.value > 0 || isLoading.value) return
 
   isLoading.value = true
   errorMessage.value = ''
@@ -186,10 +95,12 @@ const generateNudge = async () => {
   try {
     const context = route.path.includes('profile')
       ? 'profile'
-      : (route.path.includes('dashboard') ? 'dashboard' : 'wellness')
-    const result = await fetchMotivationalQuote(context)
-    urgeData.value = result
+      : (route.path.includes('dashboard') ? 'dashboard' : 'general')
+    const res = await fetchMotivationalQuote(context)
+    currentUrge.value = res.urge
     errorMessage.value = ''
+    // Pop up only once the message is ready
+    isVisible.value = true
     startCooldown(3)
   } catch (err) {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
@@ -199,90 +110,61 @@ const generateNudge = async () => {
     } else {
       errorMessage.value = 'Error: could not connect, try again later'
     }
-    console.warn('AI eco-anxiety nudge notice:', err.message)
+    // Only show popup with error if it was an active user click
+    if (isVisible.value) {
+      currentUrge.value = ''
+    }
   } finally {
     isLoading.value = false
   }
 }
 
-const handleOnlineEvent = () => {
-  if (errorMessage.value) {
-    generateNudge()
+const openDialogue = () => {
+  if (currentUrge.value) {
+    isVisible.value = true
+  } else {
+    fetchUrge()
   }
 }
 
-const handleOfflineEvent = () => {
-  errorMessage.value = 'could not connect, check your internet connection'
+const onOnline = () => {
+  if (errorMessage.value) {
+    fetchUrge()
+  }
+}
+
+const onOffline = () => {
+  errorMessage.value = 'Could not connect, check your internet connection'
 }
 
 onMounted(() => {
-  window.addEventListener('online', handleOnlineEvent)
-  window.addEventListener('offline', handleOfflineEvent)
-  generateNudge()
+  window.addEventListener('online', onOnline)
+  window.addEventListener('offline', onOffline)
+  // Fetch silently in the background; only pops up when ready
+  fetchUrge()
 })
 
 onUnmounted(() => {
-  window.removeEventListener('online', handleOnlineEvent)
-  window.removeEventListener('offline', handleOfflineEvent)
+  window.removeEventListener('online', onOnline)
+  window.removeEventListener('offline', onOffline)
   if (cooldownTimer) clearInterval(cooldownTimer)
 })
 
-// Update quote context when navigating between profile and dashboard
 watch(() => route.path, (newPath) => {
   if (newPath === '/profile' || newPath === '/dashboard') {
-    generateNudge()
+    fetchUrge()
   }
 })
 </script>
 
 <style scoped>
-.ai-motivational-widget {
-  max-width: 360px;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+.eco-nudge-toast {
+  transition: all 0.2s ease;
 }
 
-.bg-gradient-success {
-  background: linear-gradient(135deg, #198754 0%, #0d6efd 100%) !important;
-}
-
-.ai-badge-circle {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  font-size: 0.85rem;
-}
-
-.btn-icon-round {
-  width: 26px;
-  height: 26px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.15);
-  transition: background 0.15s ease;
-}
-
-.btn-icon-round:hover {
-  background: rgba(255, 255, 255, 0.35);
-}
-
-.urge-text {
-  line-height: 1.5;
-  font-size: 0.88rem;
-}
-
-.hover-scale {
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.hover-scale:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15) !important;
-}
-
-.spin-animation {
-  animation: spin 0.8s linear infinite;
+.spin-icon {
+  animation: spin 0.75s linear infinite;
+  display: inline-block;
 }
 
 @keyframes spin {
@@ -292,13 +174,13 @@ watch(() => route.path, (newPath) => {
 }
 
 .animate-slide-up {
-  animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: slideUp 0.25s ease-out;
 }
 
 @keyframes slideUp {
   from {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;

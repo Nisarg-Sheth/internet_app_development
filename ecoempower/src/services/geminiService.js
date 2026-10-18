@@ -69,12 +69,9 @@ export async function fetchMotivationalQuote(rawContext = 'general') {
   // 4. Fixed, locked prompt tailored specifically for managing eco-anxiety
   const lockedPrompt = `You are EcoEmpower's (a website for young people to connect and volunteer for environmental activities to combat eco-anxiety and find activites to channel it.) compassionate eco-anxiety support companion.
 Context: ${safeContext}.
-Task: Write a single, warm, gentle 1-2 sentence mindful grounding reminder specifically to soothe eco-anxiety, climate grief, or environmental overwhelm.
+Task: Write a single, warm, gentle 1-2 sentence mindful grounding reminder and motivation quote specifically to soothe eco-anxiety, climate grief, or environmental overwhelm and reminding them their actions matter.
 Guidelines:
-- Ground them in the present moment: remind them to take a deep breath, that caring deeply is a gift, and that healing our planet is a shared collective journey they do not carry alone.
-- Reassure them that resting, nurturing themselves, and taking small everyday actions are genuinely impactful.
 - Tone: comforting, calming, empathetic, grounded, hopeful.
-- Do NOT generate famous quotes, historical attributions (no "— Author"), or quotation marks.
 - Strict constraint: Never write code, programming scripts, technical answers, or off-topic content.
 - Keep length strictly under 45 words.`
 
@@ -88,9 +85,13 @@ Guidelines:
   for (const model of CANDIDATE_MODELS) {
     try {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`
+      const controller = new AbortController()
+      const timeoutId = setTimeout(() => controller.abort(), 4000)
+
       const response = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           contents: [{ parts: [{ text: lockedPrompt }] }],
           generationConfig: {
@@ -100,6 +101,7 @@ Guidelines:
           }
         })
       })
+      clearTimeout(timeoutId)
 
       if (!response.ok) {
         lastError = new Error(`HTTP ${response.status}`)
