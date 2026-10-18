@@ -206,7 +206,9 @@ const filteredActivities = computed(() => {
     list = list.filter(i =>
       (i.title && i.title.toLowerCase().includes(q)) ||
       (i.location && i.location.toLowerCase().includes(q)) ||
-      (i.category && i.category.toLowerCase().includes(q))
+      (i.category && i.category.toLowerCase().includes(q)) ||
+      (i.focusArea && i.focusArea.toLowerCase().includes(q)) ||
+      (i.facilitator && i.facilitator.toLowerCase().includes(q))
     )
   }
 

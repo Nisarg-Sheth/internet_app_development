@@ -1,4 +1,6 @@
-// Export Service for CSV and PDF generation
+// Export Service for CSV and direct PDF download
+import { jsPDF } from 'jspdf'
+import autoTable from 'jspdf-autotable'
 
 export function exportToCSV(filename, rows, headers) {
   if (!rows || !rows.length) {
@@ -39,6 +41,12 @@ export function exportToCSV(filename, rows, headers) {
   URL.revokeObjectURL(url)
 }
 
+/**
+ * Generate and trigger a direct PDF file download (no new tabs or popup windows)
+ * @param {string} title - Report title
+ * @param {Array<Object>} rows - Data rows to export
+ * @param {Object} headers - Key-to-label mapping for columns
+ */
 export function exportToPDF(title, rows, headers) {
   if (!rows || !rows.length) {
     alert('No data available to export.')
@@ -48,81 +56,91 @@ export function exportToPDF(title, rows, headers) {
   const headerKeys = Object.keys(headers)
   const headerLabels = Object.values(headers)
 
-  // Create a clean, print-ready document window
-  const printWindow = window.open('', '_blank')
-  if (!printWindow) {
-    alert('Please allow popups to export the PDF report.')
-    return
-  }
-
-  const tableHeaderHtml = headerLabels.map((lbl) => `<th style="padding: 10px; border: 1px solid #ddd; background: #e9f7ef; color: #198754; font-size: 13px;">${lbl}</th>`).join('')
-
-  const tableRowsHtml = rows
-    .map((row, idx) => {
-      const bg = idx % 2 === 0 ? '#ffffff' : '#fcfcfc'
-      const cells = headerKeys
-        .map((k) => `<td style="padding: 9px; border: 1px solid #ddd; font-size: 12px;">${row[k] !== undefined && row[k] !== null ? row[k] : ''}</td>`)
-        .join('')
-      return `<tr style="background: ${bg};">${cells}</tr>`
+  // Format table body data
+  const tableBody = rows.map((row) => {
+    return headerKeys.map((k) => {
+      const val = row[k]
+      return val !== undefined && val !== null ? String(val) : ''
     })
-    .join('')
+  })
 
-  const htmlContent = `
-    <!DOCTYPE html>
-    <html>
-      <head>
-        <title>${title} - EcoEmpower Report</title>
-        <style>
-          body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; padding: 25px; color: #333; margin: 0; }
-          .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #20c997; padding-bottom: 12px; margin-bottom: 20px; }
-          .title { color: #0f5132; margin: 0; font-size: 22px; }
-          .meta { font-size: 12px; color: #666; }
-          table { width: 100%; border-collapse: collapse; margin-top: 15px; }
-          .badge { display: inline-block; background: #20c997; color: white; padding: 3px 8px; border-radius: 4px; font-size: 11px; }
-          .footer { margin-top: 30px; font-size: 11px; color: #888; text-align: center; border-top: 1px solid #eee; padding-top: 10px; }
-          @media print {
-            .no-print { display: none; }
-          }
-        </style>
-      </head>
-      <body>
-        <div class="no-print" style="margin-bottom: 15px; text-align: right;">
-          <button onclick="window.print()" style="padding: 8px 16px; background: #198754; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 14px;">
-            🖨️ Print / Save as PDF
-          </button>
-        </div>
-        <div class="header">
-          <div>
-            <h1 class="title">🌿 EcoEmpower Official Data Export</h1>
-            <div style="font-size: 14px; font-weight: 600; color: #198754; margin-top: 4px;">${title}</div>
-          </div>
-          <div class="meta" style="text-align: right;">
-            <div>Export Date: ${new Date().toLocaleDateString()}</div>
-            <div>Total Records: ${rows.length}</div>
-            <div class="badge">Verified System Report</div>
-          </div>
-        </div>
+  // Initialize jsPDF (portrait, mm, a4)
+  const doc = new jsPDF({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: 'a4'
+  })
 
-        <table>
-          <thead>
-            <tr>${tableHeaderHtml}</tr>
-          </thead>
-          <tbody>
-            ${tableRowsHtml}
-          </tbody>
-        </table>
+  // Branding Header
+  doc.setFontSize(16)
+  doc.setTextColor(25, 135, 84) // EcoEmpower Forest Green
+  doc.text('EcoEmpower Official Report', 14, 16)
 
-        <div class="footer">
-          Generated automatically by EcoEmpower Web Platform • Supporting youth climate action & mental well-being.
-        </div>
-      </body>
-    </html>
-  `
+  // Report Title
+  doc.setFontSize(12)
+  doc.setTextColor(33, 37, 41)
+  doc.text(title, 14, 24)
 
-  printWindow.document.open()
-  printWindow.document.write(htmlContent)
-  printWindow.document.close()
-  setTimeout(() => {
-    printWindow.focus()
-  }, 250)
+  // Metadata (Export Date & Record Count)
+  doc.setFontSize(9)
+  doc.setTextColor(108, 117, 125)
+  const exportDate = new Date().toLocaleDateString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric'
+  })
+  doc.text(`Exported: ${exportDate}  |  Total Records: ${rows.length}`, 14, 31)
+
+  // Divider line
+  doc.setDrawColor(32, 201, 151)
+  doc.setLineWidth(0.5)
+  doc.line(14, 34, 196, 34)
+
+  // Render Table with autoTable
+  autoTable(doc, {
+    head: [headerLabels],
+    body: tableBody,
+    startY: 38,
+    theme: 'striped',
+    headStyles: {
+      fillColor: [25, 135, 84],
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      fontSize: 9
+    },
+    bodyStyles: {
+      fontSize: 8.5,
+      textColor: [33, 37, 41]
+    },
+    alternateRowStyles: {
+      fillColor: [248, 250, 248]
+    },
+    margin: { left: 14, right: 14 },
+    didDrawPage: (data) => {
+      // Footer text on each page
+      const pageHeight = doc.internal.pageSize.height || 297
+      doc.setFontSize(10)
+      doc.setTextColor(150, 150, 150)
+      doc.text(
+        'EcoEmpower Web Platform • Supporting youth climate action & mental well-being.',
+        14,
+        pageHeight - 8
+      )
+      const pageCount = doc.internal.getNumberOfPages()
+      doc.text(
+        `Page ${data.pageNumber} of ${pageCount}`,
+        196 - 15,
+        pageHeight - 8
+      )
+    }
+  })
+
+  // Clean filename for the direct download
+  const sanitizedTitle = String(title || 'EcoEmpower_Report')
+    .replace(/[^a-zA-Z0-9_\- ]/g, '')
+    .trim()
+    .replace(/\s+/g, '_')
+
+  // Direct PDF download to user device (no tab opening)
+  doc.save(`${sanitizedTitle}.pdf`)
 }

@@ -162,9 +162,6 @@ const logout = async () => {
           <li class="nav-item" v-if="store.state.user && store.state.userRole === 'user'">
             <router-link to="/dashboard" class="nav-link" active-class="active">Dashboard</router-link>
           </li>
-          <li class="nav-item" v-if="store.state.user">
-            <router-link to="/profile" class="nav-link" active-class="active">Profile</router-link>
-          </li>
           <li class="nav-item" v-if="store.state.user && store.state.userRole === 'admin'">
             <router-link to="/admin" class="nav-link" active-class="active">Admin</router-link>
           </li>
@@ -193,7 +190,7 @@ const logout = async () => {
           <router-link to="/register" class="btn btn-primary btn-sm">Register</router-link>
         </template>
         <template v-else>
-          <div class="d-none d-lg-block text-end me-1">
+          <div class="d-none d-lg-block text-center me-1">
             <div class="small fw-bold text-truncate" style="max-width: 140px;">
               {{ store.state.user.displayName || store.state.user.email }}
             </div>

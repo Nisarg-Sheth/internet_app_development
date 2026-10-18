@@ -164,6 +164,7 @@ const calendarEvents = computed(() => {
           type: 'circle',
           title: c.name,
           location: c.location,
+          focusArea: c.focusArea,
           facilitator: c.facilitator
         }
       })
@@ -216,7 +217,9 @@ const handleEventClick = (info) => {
     title: info.event.title,
     start: info.event.startStr,
     location: extProps.location,
-    category: extProps.category
+    category: extProps.category,
+    focusArea: extProps.focusArea,
+    facilitator: extProps.facilitator
   }
   emit('eventClick', selectedCalendarEvent.value)
 }

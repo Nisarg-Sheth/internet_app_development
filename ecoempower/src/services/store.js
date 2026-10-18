@@ -87,10 +87,37 @@ const defaultSignups = [
   }
 ]
 
+const defaultFocusAreas = {
+  1: 'Eco-Mindfulness',
+  2: 'Climate Grief',
+  3: 'Youth Empowerment',
+  4: 'Deep Ecology',
+  5: 'Creative Healing'
+}
+const defaultFacilitators = {
+  1: 'Dr. Sarah Lin',
+  2: 'Marcus Vance, MPsych',
+  3: 'Elena Gomez',
+  4: 'Kai Tanaka',
+  5: 'Maya Patel'
+}
+
+const hydrateCircles = (rawList) => {
+  if (!Array.isArray(rawList)) return mockWellnessCircles
+  return rawList.map((c) => {
+    const fallbackMatch = mockWellnessCircles.find((m) => String(m.id) === String(c.id))
+    return {
+      ...c,
+      focusArea: c.focusArea || fallbackMatch?.focusArea || defaultFocusAreas[c.id] || 'Eco-Mindfulness',
+      facilitator: c.facilitator || fallbackMatch?.facilitator || defaultFacilitators[c.id] || 'Community Guide'
+    }
+  })
+}
+
 // Reactive Global State
 const state = reactive({
   youthEvents: safeParse(STORAGE_KEY_EVENTS, mockYouthEvents),
-  wellnessCircles: safeParse(STORAGE_KEY_CIRCLES, mockWellnessCircles),
+  wellnessCircles: hydrateCircles(safeParse(STORAGE_KEY_CIRCLES, mockWellnessCircles)),
   signups: safeParse(STORAGE_KEY_SIGNUPS, defaultSignups),
   offlineQueue: safeParse(STORAGE_KEY_OFFLINE_QUEUE, []),
   isSimulatedOffline: false,
@@ -176,7 +203,7 @@ export const initFirestoreData = async () => {
         snapshot.forEach((docSnap) => {
           remoteCircles.push({ id: docSnap.id, ...docSnap.data() })
         })
-        state.wellnessCircles = remoteCircles
+        state.wellnessCircles = hydrateCircles(remoteCircles)
       }
     }, (err) => {
       console.warn('Firestore circles listener error:', err)

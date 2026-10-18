@@ -7,7 +7,6 @@ import CircleDetailsPage from '../views/CircleDetailsPage.vue'
 
 import HomePage from '../views/HomePage.vue'
 import UserDashboard from '../views/UserDashboard.vue'
-import UserProfile from '../views/UserProfile.vue'
 import EcoMapView from '../views/EcoMapView.vue'
 
 const routes = [
@@ -40,9 +39,7 @@ const routes = [
   },
   {
     path: '/profile',
-    name: 'UserProfile',
-    component: UserProfile,
-    meta: { requiresAuth: true },
+    redirect: '/dashboard',
   },
   {
     path: '/event',

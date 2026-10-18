@@ -379,6 +379,11 @@
 
             <!-- Column 3: Facilitator with Column Search -->
             <Column field="facilitator" header="Facilitator" sortable :showFilterMenu="false">
+              <template #body="slotProps">
+                <span class="text-dark fw-medium">
+                  <i class="bi bi-person-heart text-success me-1"></i>{{ slotProps.data.facilitator || 'Community Guide' }}
+                </span>
+              </template>
               <template #filter="{ filterModel, filterCallback }">
                 <input
                   type="text"
@@ -722,6 +727,31 @@
                 </div>
               </div>
 
+              <div class="row g-3 mb-3" v-if="newActivity.type === 'circle'">
+                <div class="col-12 col-md-6">
+                  <label for="circleFocusArea" class="form-label fw-semibold">Focus Area <span class="text-danger">*</span></label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    id="circleFocusArea"
+                    v-model="newActivity.focusArea"
+                    placeholder="e.g. Climate Grief, Eco-Mindfulness"
+                    required
+                  />
+                </div>
+                <div class="col-12 col-md-6">
+                  <label for="circleFacilitator" class="form-label fw-semibold">Facilitator <span class="text-danger">*</span></label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    id="circleFacilitator"
+                    v-model="newActivity.facilitator"
+                    placeholder="e.g. Dr. Sarah Lin"
+                    required
+                  />
+                </div>
+              </div>
+
               <div class="mb-3" v-if="newActivity.type === 'event'">
                 <label for="activityCapacity" class="form-label fw-semibold">Capacity (Max 500) <span class="text-danger">*</span></label>
                 <input
@@ -1039,6 +1069,8 @@ const newActivity = ref({
   date: '',
   location: '',
   capacity: '',
+  focusArea: '',
+  facilitator: '',
   description: '',
 })
 
@@ -1120,8 +1152,8 @@ const submitForm = async () => {
       await store.addWellnessCircle({
         id: Date.now(),
         name: newActivity.value.title,
-        focusArea: 'General Support',
-        facilitator: store.state.user?.email || 'Facilitator',
+        focusArea: newActivity.value.focusArea || 'Eco-Mindfulness',
+        facilitator: newActivity.value.facilitator || store.state.user?.displayName || 'Community Guide',
         location: newActivity.value.location,
         rating: 5.0,
         status: 'Active',
@@ -1135,6 +1167,8 @@ const submitForm = async () => {
       date: '',
       location: '',
       capacity: '',
+      focusArea: '',
+      facilitator: '',
       description: '',
     }
     errors.value = {}

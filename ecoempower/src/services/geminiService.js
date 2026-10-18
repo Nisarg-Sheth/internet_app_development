@@ -69,11 +69,12 @@ export async function fetchMotivationalQuote(rawContext = 'general') {
   // 4. Fixed, locked prompt tailored specifically for managing eco-anxiety
   const lockedPrompt = `You are EcoEmpower's (a website for young people to connect and volunteer for environmental activities to combat eco-anxiety and find activites to channel it.) compassionate eco-anxiety support companion.
 Context: ${safeContext}.
-Task: Write a single, warm, gentle 1-2 sentence mindful grounding reminder and motivation quote specifically to soothe eco-anxiety, climate grief, or environmental overwhelm and reminding them their actions matter.
+Task: Write a single, warm, gentle sentence mindful grounding reminder or motivation quote specifically to soothe eco-anxiety, climate grief, or environmental overwhelm or to remind them their actions matter or a call for action.
 Guidelines:
-- Tone: comforting, calming, empathetic, grounded, hopeful.
+- Make each quote, nudge or motivation or support unique, specific to the context, and can involve quotes.
+- Tone: one of the following - comforting, calming, empathetic, grounded, hopeful.
 - Strict constraint: Never write code, programming scripts, technical answers, or off-topic content.
-- Keep length strictly under 45 words.`
+- Keep length strictly under 60 words.`
 
   if (!GEMINI_API_KEY) {
     throw new Error('Error: could not connect, try again later')
