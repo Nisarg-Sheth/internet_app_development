@@ -1,12 +1,27 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
-import { RouterLink, RouterView, useRouter } from 'vue-router'
+import { RouterLink, RouterView, useRouter, useRoute } from 'vue-router'
 import { useStore } from './services/store'
 import { auth } from './services/firebase'
 import { signOut } from 'firebase/auth'
 
 const store = useStore()
 const router = useRouter()
+const route = useRoute()
+
+// Method to control header visibility (e.g. hide header on API data endpoints or CountAPI)
+const showHeader = () => {
+  if (route.name === 'CountAPI' || route.name === 'ApiEvents' || route.name === 'ApiEvent' || route.name === 'ApiImpact') {
+    return false
+  }
+  if (route.path === '/api/events' || route.path === '/api/event' || route.path === '/api/impact' || route.path === '/count') {
+    return false
+  }
+  if (route.meta?.hideHeader) {
+    return false
+  }
+  return true
+}
 
 // Offline Status Indicator
 const isOnline = ref(typeof navigator !== 'undefined' ? navigator.onLine : true)
@@ -52,7 +67,7 @@ const logout = async () => {
     <span><strong>Offline Mode:</strong> You are currently disconnected. All cached activities and booking records remain accessible.</span>
   </div>
 
-  <div class="container">
+  <div class="container" v-if="showHeader()">
     <header
       class="d-flex flex-wrap align-items-center justify-content-center justify-content-md-between py-3 mb-4 border-bottom"
       role="banner"
@@ -94,6 +109,9 @@ const logout = async () => {
           <li class="nav-item" v-if="store.state.user && store.state.userRole === 'admin'">
             <router-link to="/admin" class="nav-link" active-class="active">Admin</router-link>
           </li>
+          <li class="nav-item">
+            <router-link to="/api" class="nav-link" active-class="active">API</router-link>
+          </li>
         </ul>
       </nav>
 
@@ -124,7 +142,7 @@ const logout = async () => {
   </main>
 
   <!-- Accessible Footer -->
-  <footer class="bg-white border-top py-4 mt-5" role="contentinfo">
+  <footer v-if="showHeader()" class="bg-white border-top py-4 mt-5" role="contentinfo">
     <div class="container text-center text-muted small">
       <div class="d-flex justify-content-center align-items-center gap-3 mb-2 flex-wrap">
         <router-link to="/" class="text-decoration-none text-muted">Home</router-link>
@@ -132,6 +150,8 @@ const logout = async () => {
         <router-link to="/event" class="text-decoration-none text-muted">Activities</router-link>
         <span>•</span>
         <router-link to="/map" class="text-decoration-none text-muted">Map</router-link>
+        <span>•</span>
+        <router-link to="/api" class="text-decoration-none text-muted">API</router-link>
         <span>•</span>
         <router-link to="/login" class="text-decoration-none text-muted">Log In</router-link>
       </div>

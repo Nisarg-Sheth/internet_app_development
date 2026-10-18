@@ -3,17 +3,17 @@
     <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
       <div>
         <h1 class="h2 text-success fw-bold mb-1">
-          <i class="bi bi-person-badge me-2" aria-hidden="true"></i>My Volunteer Dashboard
+          <i class="bi bi-person-badge me-2" aria-hidden="true"></i>Dashboard
         </h1>
-        <p class="text-muted mb-0">Track your registrations, certified hours, and environmental impact.</p>
+        <p class="text-muted mb-0">Your volunteer hours, activities, and schedule.</p>
       </div>
 
       <div class="d-flex gap-2">
         <router-link to="/map" class="btn btn-outline-success btn-sm d-flex align-items-center gap-1 shadow-sm rounded-pill px-3">
-          <i class="bi bi-geo-alt"></i> Interactive Map
+          <i class="bi bi-geo-alt"></i> Map
         </router-link>
         <router-link to="/event" class="btn btn-primary btn-sm d-flex align-items-center gap-1 shadow-sm rounded-pill px-3">
-          <i class="bi bi-search"></i> Browse Activities
+          <i class="bi bi-search"></i> Activities
         </router-link>
       </div>
     </div>
@@ -23,13 +23,13 @@
       <div class="col-12 col-lg-6">
         <div class="card shadow-sm h-100 border-0 rounded-4 overflow-hidden">
           <div class="card-header bg-primary text-white py-3 d-flex justify-content-between align-items-center">
-            <h5 class="mb-0 fw-bold"><i class="bi bi-calendar-check me-2"></i> Registered Activities (Firestore)</h5>
+            <h5 class="mb-0 fw-bold"><i class="bi bi-calendar-check me-2"></i> My Bookings</h5>
             <span class="badge bg-light text-primary fw-semibold">{{ userActivities.length }} Active</span>
           </div>
           <div class="card-body p-4">
             <div class="d-flex align-items-center justify-content-center gap-3 mb-3">
               <h1 class="display-4 fw-bold text-primary mb-0">{{ userActivities.length }}</h1>
-              <div class="text-muted small">Registered initiatives stored in Firestore</div>
+              <div class="text-muted small">Registered activities</div>
             </div>
 
             <ul class="list-group list-group-flush mt-3 border rounded-3 overflow-hidden" v-if="userActivities.length > 0">
@@ -41,14 +41,14 @@
                 <div>
                   <div class="fw-bold text-dark">{{ act.title }}</div>
                   <small class="text-muted d-block"><i class="bi bi-geo-alt me-1 text-danger"></i>{{ act.location }}</small>
-                  <small class="text-primary fw-semibold"><i class="bi bi-clock-history me-1"></i>{{ act.hours }} Contributed Hours</small>
+                  <small class="text-primary fw-semibold"><i class="bi bi-clock-history me-1"></i>{{ act.hours }} hours</small>
                 </div>
                 <div class="d-flex align-items-center gap-2">
                   <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill">{{ act.date }}</span>
                   <router-link
                     :to="'/map?activityId=' + act.activityId + '&type=' + act.activityType"
                     class="btn btn-outline-success btn-sm rounded-pill py-0 px-2 small"
-                    title="View this activity venue on map"
+                    title="View on map"
                   >
                     <i class="bi bi-geo-alt-fill me-1"></i>Map
                   </router-link>
@@ -65,15 +65,15 @@
             </ul>
 
             <div v-else class="text-center py-4 text-muted">
-              <p>You have not signed up for any activities yet.</p>
+              <p>No activity registrations recorded yet.</p>
               <router-link to="/event" class="btn btn-primary btn-sm rounded-pill px-3">
-                Explore & Sign Up
+                Explore Activities
               </router-link>
             </div>
 
             <div class="mt-4 pt-2 text-center">
               <router-link to="/map" class="btn btn-outline-primary btn-sm rounded-pill px-3">
-                <i class="bi bi-signpost-2 me-1"></i> View Registered Venues & Routes on Map
+                <i class="bi bi-geo-alt me-1"></i> View on Map
               </router-link>
             </div>
           </div>
@@ -84,19 +84,18 @@
       <div class="col-12 col-lg-6">
         <div class="card shadow-sm h-100 border-0 rounded-4 overflow-hidden">
           <div class="card-header bg-success text-white py-3 d-flex justify-content-between align-items-center">
-            <h5 class="mb-0 fw-bold"><i class="bi bi-tree me-2"></i> Verified Environmental Impact</h5>
-            <span class="badge bg-light text-success fw-bold">Live Hours</span>
+            <h5 class="mb-0 fw-bold"><i class="bi bi-tree me-2"></i> Volunteer Impact</h5>
           </div>
           <div class="card-body text-center p-4 d-flex flex-column justify-content-center">
             <h1 class="display-2 fw-bold text-success mb-0">{{ totalHours }}</h1>
-            <h4 class="fw-semibold">Hours of Community Climate Action</h4>
+            <h4 class="fw-semibold">Volunteer Hours</h4>
             <p class="text-muted mt-2 small">
-              You have helped divert {{ totalHours * 3 }}kg of plastic and planted {{ Math.round(totalHours * 0.8) }} indigenous seedlings. Keep turning climate anxiety into tangible empowerment!
+              Equivalent to diverting {{ totalHours * 3 }}kg of waste and planting {{ Math.round(totalHours * 0.8) }} trees.
             </p>
 
             <div class="d-flex justify-content-center gap-2 mt-3 flex-wrap">
               <button class="btn btn-outline-success btn-sm rounded-pill px-3 fw-semibold" @click="downloadCertificatePDF">
-                <i class="bi bi-award me-1"></i> Download Certificate (PDF)
+                <i class="bi bi-award me-1"></i> Download Certificate
               </button>
               <button class="btn btn-success btn-sm rounded-pill px-3 fw-semibold" @click="isEmailModalOpen = true">
                 <i class="bi bi-envelope-paper me-1"></i> Email Certificate
@@ -107,12 +106,12 @@
       </div>
     </div>
 
-    <!-- Community Impact Summary Panel -->
+    <!-- Impact Calculator Panel -->
     <div class="card shadow-sm border-0 rounded-4 overflow-hidden mt-4">
       <div class="card-header bg-dark text-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
         <h5 class="mb-0 fw-bold">
           <i class="bi bi-tree-fill text-success me-2"></i>
-          Your Environmental Impact
+          Impact Calculator
         </h5>
         <button
           class="btn btn-success btn-sm rounded-pill px-3 fw-bold shadow-sm"
@@ -144,7 +143,7 @@
         >
           <i class="bi bi-exclamation-triangle-fill text-warning fs-5 me-2" aria-hidden="true"></i>
           <div>
-            <strong>Notice:</strong> {{ serverlessResult.warningMessage }}
+            {{ serverlessResult.warningMessage }}
           </div>
         </div>
 
@@ -164,15 +163,27 @@
             </div>
             <div class="col-12 col-md-4">
               <div class="p-3 border rounded-2 bg-light">
-                <div class="small text-muted mb-1">Community Badge</div>
+                <div class="small text-muted mb-1">Badge Level</div>
                 <div class="fw-bold text-warning-emphasis fs-5">{{ serverlessResult.data?.badgeLevel || serverlessResult.badgeLevel }}</div>
               </div>
             </div>
           </div>
         </div>
         <p v-else class="text-muted small mb-0">
-          Click "Calculate Impact" to calculate your estimated carbon offset and trees planted equivalent based on your volunteered hours.
+          Click "Calculate Impact" to calculate your estimated carbon offset and tree planting equivalents.
         </p>
+      </div>
+    </div>
+
+    <!-- Calendar -->
+    <div class="card shadow-sm border-0 rounded-4 overflow-hidden mt-4">
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <h5 class="mb-0 fw-bold text-primary">
+          <i class="bi bi-calendar-week me-2"></i> Calendar
+        </h5>
+      </div>
+      <div class="card-body p-4 bg-light">
+        <FullCalendarSchedule height="520px" filterType="all" />
       </div>
     </div>
 
@@ -191,6 +202,7 @@ import { useStore } from '../services/store'
 import { exportToPDF } from '../services/exportService'
 import { calculateServerlessImpact } from '../services/cloudFunctionsService'
 import SendEmailModal from '../components/SendEmailModal.vue'
+import FullCalendarSchedule from '../components/FullCalendarSchedule.vue'
 
 const store = useStore()
 const isEmailModalOpen = ref(false)
@@ -215,7 +227,7 @@ const userActivities = computed(() => {
     }))
   }
   return [
-    { id: 'seed_1', activityId: 1, activityType: 'event', title: 'Local Park Clean-up', date: '2026-10-15', location: 'Sunshine West Reserve', hours: 4 },
+    { id: 'seed_1', activityId: 1, activityType: 'event', title: 'Local Park Clean-up', date: '2026-10-24', location: 'Sunshine West Reserve', hours: 4 },
     { id: 'seed_2', activityId: 2, activityType: 'event', title: 'Climate Action Workshop', date: '2026-11-02', location: 'Footscray Arts Center', hours: 3 },
     { id: 'seed_3', activityId: 3, activityType: 'event', title: 'Tree Planting Drive', date: '2026-12-05', location: 'Brimbank Park', hours: 8 },
   ]
@@ -226,7 +238,7 @@ const totalHours = computed(() => {
 })
 
 const handleCancelSignup = async (id) => {
-  if (confirm('Are you sure you want to cancel this booking?')) {
+  if (confirm('Confirm cancellation of this booking?')) {
     await store.cancelSignup(id)
   }
 }

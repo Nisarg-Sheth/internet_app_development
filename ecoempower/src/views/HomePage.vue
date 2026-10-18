@@ -4,14 +4,14 @@
     <div class="p-5 mb-4 text-center rounded-4 shadow-sm hero-bg text-white position-relative overflow-hidden">
       <h1 class="display-4 fw-bold">EcoEmpower Youth</h1>
       <p class="fs-4 mt-3 mb-4 mx-auto" style="max-width: 700px;">
-        Turn your eco-anxiety into local action. Connect with youth climate events and peer support groups right in your neighborhood.
+        Transform eco-anxiety into grassroots climate action. Connect with youth initiatives and peer wellness circles across local communities.
       </p>
       <div class="d-flex justify-content-center gap-3 flex-wrap">
         <router-link to="/event" class="btn btn-light btn-lg text-success fw-bold px-4 rounded-pill shadow-sm">
           Browse Activities
         </router-link>
         <router-link to="/map" class="btn btn-outline-light btn-lg fw-bold px-4 rounded-pill shadow-sm">
-          <i class="bi bi-geo-alt-fill me-1"></i> Interactive Map & Routes
+          <i class="bi bi-geo-alt-fill me-1"></i> Eco Map
         </router-link>
       </div>
     </div>
@@ -47,10 +47,10 @@
           <div class="fs-1 mb-2"><i class="bi bi-pin-map-fill" aria-hidden="true"></i></div>
           <h3 class="h4 fw-bold">Eco Travel & Navigation</h3>
           <p class="small opacity-90">
-            Plan your transit and walking routes to event venues, search points of interest, and track your carbon emissions savings.
+            Plan eco-friendly transit and walking routes to event venues, locate points of interest, and calculate carbon savings.
           </p>
-          <router-link to="/map" class="text-white fw-semibold small mt-auto text-decoration-underline" aria-label="Launch interactive navigation map">
-            Launch Map ➔
+          <router-link to="/map" class="text-white fw-semibold small mt-auto text-decoration-underline" aria-label="Open map">
+            Explore Map ➔
           </router-link>
         </div>
       </div>
@@ -68,9 +68,7 @@
 </template>
 
 <script setup>
-import { useStore } from '../services/store'
-
-const store = useStore()
+// Home page presentation
 </script>
 
 <style scoped>

@@ -27,9 +27,9 @@
             </div>
 
             <div class="d-flex gap-3 text-muted small mb-3 flex-wrap">
+              <span><i class="bi bi-clock me-1 text-success"></i><strong>Schedule:</strong> {{ circle.schedule || 'Daily at 10:00 AM' }}</span>
               <span><i class="bi bi-geo-alt-fill me-1 text-danger"></i><strong>Venue:</strong> {{ circle.location }}</span>
               <span><i class="bi bi-clock-history me-1 text-success"></i><strong>Duration:</strong> 2 Contributed Hours</span>
-              <span><i class="bi bi-shield-check me-1 text-primary"></i><strong>Status:</strong> {{ circle.status || 'Active' }}</span>
             </div>
 
             <p class="card-text mt-3 text-secondary lh-lg">{{ circle.description }}</p>
@@ -68,121 +68,105 @@
       </div>
     </div>
 
-    <!-- Booking Section -->
+    <!-- Booking Section (Single Unified Panel) -->
     <div class="mb-5" v-if="store.state.user && circle">
-      <div class="mb-3">
-        <h3 class="fw-bold text-dark mb-0">Choose a Date</h3>
-      </div>
-
-      <div class="row g-4">
-        <!-- Calendar -->
-        <div class="col-12 col-lg-7">
-          <div class="card shadow-sm border-0 rounded-4 overflow-hidden h-100">
-            <div class="card-body p-3">
-              <FullCalendarSchedule
-                :initialDate="selectedBookingDate"
-                :selectedDate="selectedBookingDate"
-                filterType="all"
-                height="450px"
-                @dateSelect="onCalendarDateSelect"
-              />
-            </div>
+      <div class="card shadow-sm border-0 rounded-4 overflow-hidden">
+        <div class="card-header bg-white py-3 px-4 border-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <div>
+            <h4 class="fw-bold text-dark mb-1">
+              <i class="bi bi-calendar-check text-success me-2"></i>My Schedule & Circle Registration
+            </h4>
+            <p class="text-muted small mb-0">
+              The calendar displays your current commitments. Click an open day to book this session.
+            </p>
           </div>
+          <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-2">
+            <i class="bi bi-clock me-1"></i>{{ circle.schedule || 'Daily at 10:00 AM' }}
+          </span>
         </div>
 
-        <!-- Booking Details -->
-        <div class="col-12 col-lg-5">
-          <div class="card shadow-sm border-0 rounded-4 bg-light h-100">
-            <div class="card-header bg-success text-white rounded-top-4 py-3">
-              <h5 class="card-title mb-0 fw-bold">Booking Details</h5>
-            </div>
-            <div class="card-body p-4 d-flex flex-column justify-content-between">
-              <div>
-                <!-- Conflict warning -->
-                <div v-if="conflictingBooking" class="alert alert-warning py-2 px-3 small rounded-3 mb-3 border-warning" role="alert">
-                  <div class="fw-bold mb-1"><i class="bi bi-exclamation-triangle me-1"></i>Schedule Conflict</div>
-                  <div>You already have a booking for <strong>"{{ conflictingBooking.activityTitle }}"</strong> on {{ selectedBookingDate }}. Please choose a different date.</div>
-                </div>
+        <div class="card-body p-4 bg-light border-top">
+          <!-- Calendar showing only user schedule -->
+          <FullCalendarSchedule
+            :initialDate="selectedBookingDate"
+            :selectedDate="selectedBookingDate"
+            filterType="user"
+            height="440px"
+            @dateSelect="onCalendarDateSelect"
+          />
 
-                <!-- Already booked warning -->
-                <div v-else-if="alreadyBookedThisCircleOnDate" class="alert alert-info py-2 px-3 small rounded-3 mb-3" role="alert">
-                  <i class="bi bi-info-circle me-1"></i> You are already registered for this circle on {{ selectedBookingDate }}.
-                </div>
-
-                <!-- Past date warning -->
-                <div v-else-if="isPastDate" class="alert alert-secondary py-2 px-3 small rounded-3 mb-3" role="alert">
-                  <i class="bi bi-calendar-x me-1"></i> Please choose an upcoming date.
-                </div>
-
-                <!-- Available notice -->
-                <div v-else class="text-success small mb-3 fw-medium">
-                  <i class="bi bi-check-circle me-1"></i> Available on {{ selectedBookingDate }}
-                </div>
-
-                <!-- Date & Time Slot Selector -->
-                <div class="row g-2 mb-3">
-                  <div class="col-12 col-sm-6">
-                    <label for="circleBookingDate" class="form-label fw-semibold small">Date</label>
-                    <input
-                      id="circleBookingDate"
-                      type="date"
-                      v-model="selectedBookingDate"
-                      class="form-control form-control-sm"
-                    />
-                  </div>
-                  <div class="col-12 col-sm-6">
-                    <label for="circleBookingTime" class="form-label fw-semibold small">Time Slot</label>
-                    <select id="circleBookingTime" v-model="selectedBookingTime" class="form-select form-select-sm">
-                      <option value="10:00">10:00 AM (Morning Circle)</option>
-                      <option value="14:00">02:00 PM (Afternoon Support)</option>
-                      <option value="18:00">06:00 PM (Evening Session)</option>
-                    </select>
-                  </div>
-                </div>
-
-                <!-- Summary Panel -->
-                <div class="p-3 bg-white rounded-3 border mb-3 small">
-                  <div class="d-flex justify-content-between py-1 border-bottom">
-                    <span class="text-muted">Circle:</span>
-                    <span class="fw-semibold text-truncate ms-2">{{ circle.name }}</span>
-                  </div>
-                  <div class="d-flex justify-content-between py-1 border-bottom">
-                    <span class="text-muted">Time:</span>
-                    <span class="fw-semibold">{{ selectedBookingDate }} at {{ selectedBookingTime }}</span>
-                  </div>
-                  <div class="d-flex justify-content-between py-1">
-                    <span class="text-muted">Status:</span>
-                    <span v-if="conflictingBooking" class="badge bg-warning text-dark">Conflict</span>
-                    <span v-else-if="alreadyBookedThisCircleOnDate" class="badge bg-info text-dark">Booked</span>
-                    <span v-else-if="isPastDate" class="badge bg-secondary">Past Date</span>
-                    <span v-else class="badge bg-success">Available</span>
-                  </div>
-                </div>
-
-                <div v-if="bookingError" class="alert alert-danger py-2 px-3 small rounded-3 mb-3">
-                  {{ bookingError }}
-                </div>
-
-                <div v-if="bookingSuccess" class="alert alert-success py-2 px-3 small rounded-3 mb-3">
-                  {{ bookingSuccess }}
+          <!-- Action & Constraints Toolbar directly below calendar -->
+          <div class="mt-4 p-3 bg-white rounded-3 border shadow-sm">
+            <div class="row g-3 align-items-center">
+              <div class="col-12 col-md-4">
+                <div class="small text-muted mb-1">Selected Date:</div>
+                <div class="fw-bold text-success fs-5">
+                  <i class="bi bi-calendar3 me-1"></i>{{ selectedBookingDate || 'Select a day on the calendar' }}
                 </div>
               </div>
 
-              <div class="d-grid gap-2 mt-3">
+              <div class="col-12 col-sm-6 col-md-4">
+                <label for="circleBookingTime" class="form-label small text-muted mb-1 fw-semibold">Time Slot</label>
+                <select id="circleBookingTime" v-model="selectedBookingTime" class="form-select form-select-sm">
+                  <option :value="circle.fixedTime || '10:00'">
+                    {{ circle.schedule || 'Daily at ' + (circle.fixedTime || '10:00') }}
+                  </option>
+                  <option value="10:00">10:00 AM</option>
+                  <option value="14:00">02:00 PM</option>
+                  <option value="16:00">04:00 PM</option>
+                  <option value="18:00">06:00 PM</option>
+                </select>
+              </div>
+
+              <div class="col-12 col-sm-6 col-md-4 d-flex align-items-end justify-content-md-end">
                 <button
+                  v-if="alreadyBookedThisCircleOnDate"
                   type="button"
-                  class="btn btn-success rounded-pill fw-bold py-2 shadow-sm"
+                  class="btn btn-outline-danger w-100 rounded-pill fw-bold py-2 shadow-sm"
+                  @click="handleCancelRegistration"
+                >
+                  <i class="bi bi-x-circle me-1"></i> Cancel Booking
+                </button>
+
+                <button
+                  v-else
+                  type="button"
+                  class="btn btn-success w-100 rounded-pill fw-bold py-2 shadow-sm"
                   @click="handleBookSlot"
-                  :disabled="isBooking || !!conflictingBooking || !!alreadyBookedThisCircleOnDate || isPastDate"
+                  :disabled="isBooking || !!conflictingBooking || isPastDate || !selectedBookingDate"
                 >
                   <span v-if="isBooking" class="spinner-border spinner-border-sm me-2"></span>
-                  <i v-else class="bi bi-calendar-plus me-1"></i>
-                  <span v-if="conflictingBooking">Unavailable (Date Conflict)</span>
-                  <span v-else-if="alreadyBookedThisCircleOnDate">Already Booked</span>
+                  <span v-else-if="conflictingBooking">Unavailable (Schedule Conflict)</span>
                   <span v-else-if="isPastDate">Choose Upcoming Date</span>
-                  <span v-else>Confirm Booking</span>
+                  <span v-else><i class="bi bi-calendar-plus me-1"></i> Confirm Booking</span>
                 </button>
               </div>
+            </div>
+
+            <!-- Calendar Booking Constraints Alerts -->
+            <div v-if="conflictingBooking" class="alert alert-warning py-2 px-3 small rounded-3 mt-3 mb-0 border-warning" role="alert">
+              <i class="bi bi-exclamation-triangle-fill text-warning me-1"></i>
+              <strong>Schedule Conflict:</strong> You already have a session booked for <strong>"{{ conflictingBooking.activityTitle }}"</strong> on {{ selectedBookingDate }}. Booking conflict management prevents overlapping commitments on the same date.
+            </div>
+
+            <div v-else-if="alreadyBookedThisCircleOnDate" class="alert alert-info py-2 px-3 small rounded-3 mt-3 mb-0" role="alert">
+              <i class="bi bi-info-circle me-1"></i> You are already confirmed for this session on {{ selectedBookingDate }}.
+            </div>
+
+            <div v-else-if="isPastDate" class="alert alert-secondary py-2 px-3 small rounded-3 mt-3 mb-0" role="alert">
+              <i class="bi bi-calendar-x me-1"></i> Please choose today or an upcoming day on the calendar.
+            </div>
+
+            <div v-else class="text-success small mt-3 mb-0 fw-medium">
+              <i class="bi bi-check-circle me-1"></i> Available on {{ selectedBookingDate }}. Click "Confirm Booking" to add to your calendar.
+            </div>
+
+            <div v-if="bookingError" class="alert alert-danger py-2 px-3 small rounded-3 mt-3 mb-0">
+              <i class="bi bi-exclamation-circle me-1"></i> {{ bookingError }}
+            </div>
+
+            <div v-if="bookingSuccess" class="alert alert-success py-2 px-3 small rounded-3 mt-3 mb-0">
+              <i class="bi bi-check-circle-fill me-1"></i> {{ bookingSuccess }}
             </div>
           </div>
         </div>
@@ -287,7 +271,7 @@ const circle = computed(() => {
 
 // Appointment Booking & Constraint Management
 const selectedBookingDate = ref(new Date().toISOString().split('T')[0])
-const selectedBookingTime = ref('10:00')
+const selectedBookingTime = ref(circle.value?.fixedTime || '10:00')
 const isBooking = ref(false)
 const bookingError = ref('')
 const bookingSuccess = ref('')

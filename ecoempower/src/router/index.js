@@ -65,6 +65,29 @@ const routes = [
     name: 'CircleDetails',
     component: CircleDetailsPage,
   },
+  {
+    path: '/api',
+    name: 'ApiEndpoints',
+    component: () => import('../views/ApiEndpointsView.vue'),
+  },
+  {
+    path: '/api/event',
+    name: 'ApiEvent',
+    component: () => import('../views/RawJsonApiView.vue'),
+  },
+  {
+    path: '/api/events',
+    redirect: '/api/event',
+  },
+  {
+    path: '/api/impact',
+    name: 'ApiImpact',
+    component: () => import('../views/RawJsonApiView.vue'),
+  },
+  {
+    path: '/api/community-impact',
+    redirect: '/api/impact',
+  },
 ]
 
 const router = createRouter({

@@ -2,17 +2,19 @@
   <div class="fullcalendar-schedule-container bg-white rounded-4 shadow-sm p-3 border">
     <!-- Calendar Legend -->
     <div class="d-flex justify-content-end align-items-center mb-3 flex-wrap gap-3 small text-muted">
-      <div class="d-flex align-items-center gap-1">
-        <span class="legend-dot bg-primary"></span>
-        <span>Events</span>
-      </div>
-      <div class="d-flex align-items-center gap-1">
-        <span class="legend-dot bg-success"></span>
-        <span>Circles</span>
-      </div>
+      <template v-if="filterType !== 'user'">
+        <div class="d-flex align-items-center gap-1">
+          <span class="legend-dot bg-primary"></span>
+          <span>Events</span>
+        </div>
+        <div class="d-flex align-items-center gap-1">
+          <span class="legend-dot bg-success"></span>
+          <span>Circles</span>
+        </div>
+      </template>
       <div class="d-flex align-items-center gap-1" v-if="store.state.user">
         <span class="legend-dot bg-warning"></span>
-        <span class="text-dark fw-medium">My Bookings</span>
+        <span class="text-dark fw-medium">{{ filterType === 'user' ? 'My Scheduled Commitments (Conflicts)' : 'My Bookings' }}</span>
       </div>
     </div>
 

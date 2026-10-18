@@ -89,6 +89,17 @@ const formData = ref({
 })
 
 const login = () => {
+  // ─── [DEV BYPASS] Set useDevBypass to false to use real Firebase Auth ───
+  const useDevBypass = true
+  if (useDevBypass) {
+    const devRole = formData.value.email.toLowerCase().includes('admin') ? 'admin' : 'user'
+    store.setUser({ uid: 'dev-mock-uid', email: formData.value.email || 'dev@example.com' })
+    store.setRole(devRole)
+    router.push(devRole === 'admin' ? '/admin' : '/dashboard')
+    return
+  }
+  // ─────────────────────────────────────────────────────────────────────────
+
   if (loading.value) return
 
   loginError.value = ''

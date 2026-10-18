@@ -101,7 +101,7 @@
               <h5 class="card-title fw-bold text-dark mb-2">{{ item.title }}</h5>
 
               <div class="small text-muted mb-2 d-flex flex-column gap-1">
-                <span><i class="bi bi-clock me-1"></i> {{ item.date || item.schedule || 'Regular sessions' }}</span>
+                <span><i class="bi bi-clock me-1"></i> {{ item.schedule || item.date || 'Daily sessions' }}</span>
                 <span><i class="bi bi-geo-alt me-1 text-danger"></i> {{ item.location }}</span>
               </div>
 
@@ -117,8 +117,8 @@
                 <router-link
                   :to="'/map?activityId=' + item.id + '&type=' + item.type"
                   class="btn btn-sm btn-outline-success rounded-pill px-2"
-                  title="View this venue on the Interactive Map"
-                  aria-label="View on Interactive Map"
+                  title="View venue on map"
+                  aria-label="View on Map"
                 >
                   <i class="bi bi-geo-alt me-1"></i>Map
                 </router-link>

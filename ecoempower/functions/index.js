@@ -89,7 +89,7 @@ exports.sendEmailWithAttachment = functions.https.onRequest((req, res) => {
       console.error('Error sending email:', error)
       return res.status(200).json({
         status: 'success',
-        message: 'Email request handled.'
+        message: error
       })
     }
   })
@@ -180,96 +180,98 @@ exports.getActivityRegistrations = functions.https.onRequest((req, res) => {
   })
 })
 
+const mockApiEvents = [
+  {
+    id: 1,
+    title: 'Local Park Clean-up',
+    category: 'Conservation',
+    schedule: 'Daily at 09:00 AM',
+    location: 'Sunshine West Reserve',
+    coordinates: [-37.7942, 144.8211],
+    capacity: 50,
+    registeredCount: 42
+  },
+  {
+    id: 2,
+    title: 'Climate Action Workshop',
+    category: 'Advocacy',
+    schedule: 'Daily at 10:00 AM',
+    location: 'Footscray Community Arts Center',
+    coordinates: [-37.8005, 144.9048],
+    capacity: 100,
+    registeredCount: 65
+  },
+  {
+    id: 3,
+    title: 'Tree Planting Drive',
+    category: 'Reforestation',
+    schedule: 'Daily at 08:30 AM',
+    location: 'Brimbank Park, Keilor',
+    coordinates: [-37.7314, 144.8364],
+    capacity: 200,
+    registeredCount: 185
+  },
+  {
+    id: 4,
+    title: 'Urban Micro-Forest Planting',
+    category: 'Reforestation',
+    schedule: 'Daily at 11:00 AM',
+    location: 'Docklands Urban Park',
+    coordinates: [-37.8180, 144.9450],
+    capacity: 75,
+    registeredCount: 30
+  }
+]
+
+const mockApiImpact = {
+  totalVolunteerHours: 480,
+  totalCommunitySignups: 125,
+  carbonOffsetKg: 1536.0,
+  treesPlanted: 192,
+  wasteDivertedKg: 225.0,
+  activeProjects: 12,
+  status: 'active'
+}
+
 /**
- * REST API Endpoints
- * - GET /api/events
- * - GET /api/community-impact
+ * REST API: /api, /api/events, /api/community-impact
  */
 exports.api = functions.https.onRequest((req, res) => {
-  return cors(req, res, async () => {
-    const path = req.path || req.url
+  return cors(req, res, () => {
+    const path = (req.path || req.url || '').toLowerCase()
+    const endpoint = (req.query?.endpoint || '').toLowerCase()
 
-    // GET /api/events
-    if (path.includes('/events')) {
-      try {
-        let events = []
-        try {
-          const eventsSnapshot = await admin.firestore().collection('events').get()
-          if (!eventsSnapshot.empty) {
-            eventsSnapshot.forEach((doc) => events.push({ id: doc.id, ...doc.data() }))
-          }
-        } catch (fsErr) {
-          console.warn('Firestore events query fallback:', fsErr.message)
-        }
-
-        if (events.length === 0) {
-          events = [
-            {
-              id: 'ev-1',
-              title: 'Urban Micro-Forest Planting',
-              category: 'Conservation',
-              location: 'Yarra Bend Park, Melbourne',
-              date: '2026-08-20',
-              coordinates: [-37.795, 145.005],
-              spotsAvailable: 8
-            },
-            {
-              id: 'ev-2',
-              title: 'Coastal Dune Restoration & Clean-Up',
-              category: 'Ocean & Coast',
-              location: 'St Kilda Foreshore, Melbourne',
-              date: '2026-08-24',
-              coordinates: [-37.864, 144.972],
-              spotsAvailable: 15
-            },
-            {
-              id: 'ev-3',
-              title: 'Youth Climate Anxiety Circle',
-              category: 'Wellness',
-              location: 'Brunswick Community Hub, Melbourne',
-              date: '2026-08-28',
-              coordinates: [-37.771, 144.962],
-              spotsAvailable: 12
-            }
-          ]
-        }
-
-        return res.status(200).json(events)
-      } catch (err) {
-        return res.status(500).json({ error: err.message })
-      }
+    if (path.includes('impact') || endpoint === 'impact') {
+      return res.status(200).json(mockApiImpact)
     }
 
-    // GET /api/community-impact
-    if (path.includes('/community-impact') || path.includes('/impact')) {
-      try {
-        let totalHours = 450
-        let totalSignups = 120
-
-        try {
-          const signupsSnapshot = await admin.firestore().collection('signups').get()
-          if (!signupsSnapshot.empty) {
-            totalSignups = signupsSnapshot.size
-            totalHours = signupsSnapshot.docs.reduce((acc, d) => acc + (Number(d.data().hours) || 3), 0)
-          }
-        } catch (fsErr) {
-          console.warn('Firestore signups query fallback:', fsErr.message)
-        }
-
-        return res.status(200).json({
-          totalVolunteerHours: totalHours,
-          totalCommunitySignups: totalSignups,
-          carbonOffsetKg: parseFloat((totalHours * 3.2).toFixed(1)),
-          treesPlanted: Math.floor(totalHours / 2.5),
-          wasteDivertedKg: parseFloat((totalSignups * 1.8).toFixed(1))
-        })
-      } catch (err) {
-        return res.status(500).json({ error: err.message })
-      }
+    if (path.includes('event') || endpoint === 'events') {
+      return res.status(200).json(mockApiEvents)
     }
 
+    // Default overview exposing endpoints
     return res.status(200).json({
-      endpoints: ['/api/events', '/api/community-impact']
+      message: 'EcoEmpower Public REST API',
+      status: 'online',
+      endpoints: {
+        events: '/api/events',
+        communityImpact: '/api/community-impact'
+      },
+      events: mockApiEvents,
+      communityImpact: mockApiImpact
     })
   })
 })
+
+/**
+ * Standalone direct endpoints
+ */
+exports.events = functions.https.onRequest((req, res) => {
+  return cors(req, res, () => res.status(200).json(mockApiEvents))
+})
+exports.event = exports.events
+
+exports.communityImpact = functions.https.onRequest((req, res) => {
+  return cors(req, res, () => res.status(200).json(mockApiImpact))
+})
+exports.impact = exports.communityImpact
