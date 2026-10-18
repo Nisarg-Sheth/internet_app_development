@@ -1,4 +1,4 @@
-// Export Service for CSV and PDF generation (BR E.4)
+// Export Service for CSV and PDF generation
 
 export function exportToCSV(filename, rows, headers) {
   if (!rows || !rows.length) {

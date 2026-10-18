@@ -341,21 +341,21 @@ const addVenueMarkers = () => {
     const isEvent = Boolean(venue.title)
     const pinColor = isEvent ? '#0d6efd' : '#198754'
 
-    // Create custom popup with direct table navigation
+    // Create custom popup to open activity details from Find Activities
     const popupHtml = `
       <div style="font-family: inherit; padding: 4px; min-width: 190px;">
         <span style="background: ${pinColor}; color: white; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: bold;">
           ${isEvent ? 'Youth Event' : 'Wellness Circle'}
         </span>
         <h6 style="margin: 6px 0 2px 0; font-weight: bold;">
-          <a href="javascript:void(0)" id="table-title-${venue.id}" style="color: #0d6efd; text-decoration: underline; cursor: pointer;">
+          <a href="javascript:void(0)" id="activity-title-${venue.id}" style="color: #0d6efd; text-decoration: underline; cursor: pointer;">
             ${venue.title || venue.name}
           </a>
         </h6>
         <p style="margin: 0 0 8px 0; font-size: 12px; color: #555;">${venue.location}</p>
         <div style="display: flex; flex-direction: column; gap: 4px;">
-          <button id="btn-table-${venue.id}" style="width: 100%; padding: 6px 8px; font-size: 12px; background: #0d6efd; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">
-            Go to Table ➔
+          <button id="btn-open-activity-${venue.id}" style="width: 100%; padding: 6px 8px; font-size: 12px; background: #0d6efd; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">
+            Open Activity Details ➔
           </button>
           <button id="nav-mapbox-${venue.id}" style="width: 100%; padding: 4px 8px; font-size: 11px; background: #198754; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: 500;">
             Route Here
@@ -367,15 +367,15 @@ const addVenueMarkers = () => {
     const popup = new mapboxgl.Popup({ offset: 25 }).setHTML(popupHtml)
     popup.on('open', () => {
       setTimeout(() => {
-        const tableBtn = document.getElementById(`btn-table-${venue.id}`)
-        const titleLink = document.getElementById(`table-title-${venue.id}`)
+        const openBtn = document.getElementById(`btn-open-activity-${venue.id}`)
+        const titleLink = document.getElementById(`activity-title-${venue.id}`)
         const navBtn = document.getElementById(`nav-mapbox-${venue.id}`)
 
-        if (tableBtn) {
-          tableBtn.onclick = () => goToTable(venue, isEvent)
+        if (openBtn) {
+          openBtn.onclick = () => openActivity(venue, isEvent)
         }
         if (titleLink) {
-          titleLink.onclick = () => goToTable(venue, isEvent)
+          titleLink.onclick = () => openActivity(venue, isEvent)
         }
         if (navBtn) {
           navBtn.onclick = () => {
@@ -394,7 +394,7 @@ const addVenueMarkers = () => {
     marker.getElement().style.cursor = 'pointer'
     marker.getElement().addEventListener('dblclick', (e) => {
       e.stopPropagation()
-      goToTable(venue, isEvent)
+      openActivity(venue, isEvent)
     })
 
     currentMarkers.push({ venueId: venue.id, marker, popup, lngLat })
@@ -420,20 +420,13 @@ const addVenueMarkers = () => {
   }
 }
 
-// Navigate from map event directly to the table in AdminDashboard
-const goToTable = (venue, isEvent) => {
-  const targetHash = isEvent ? '#table-events' : '#table-circles'
-  const title = venue.title || venue.name || ''
-
-  router.push({
-    path: '/admin',
-    query: {
-      search: title,
-      type: isEvent ? 'event' : 'circle',
-      activityId: venue.id
-    },
-    hash: targetHash
-  })
+// Open the activity details page from Find Activities
+const openActivity = (venue, isEvent) => {
+  if (isEvent) {
+    router.push(`/event/${venue.id}`)
+  } else {
+    router.push(`/circle/${venue.id}`)
+  }
 }
 
 // Feature 1: Mapbox Geocoding Search

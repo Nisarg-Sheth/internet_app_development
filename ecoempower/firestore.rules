@@ -1,0 +1,60 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Authentication & Role Helpers
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // 1. Users Profile Collection
+    match /users/{userId} {
+      // User can read their own document (required for login & role lookup); Admin can read all
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+
+      // User can create their own document during registration
+      allow create: if isAuthenticated() && request.auth.uid == userId;
+
+      // Prevent users from updating their document to elevate their role to admin
+      // (Only existing admins can update user profiles)
+      allow update: if isAdmin();
+
+      // Prevent deletion of role records
+      allow delete: if isAdmin();
+    }
+
+    // 2. Youth Events: Publicly readable; Admin-only write/delete
+    match /events/{eventId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // 3. Wellness Circles: Publicly readable; Admin-only write/delete
+    match /circles/{circleId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // 4. Activity Registrations & Signups:
+    // - Volunteers can create bookings for themselves
+    // - Volunteers can view and cancel their own bookings
+    // - Admins have full access to view and manage all attendee signups
+    match /signups/{signupId} {
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow update, delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // 5. Activity Reviews: Publicly readable; Users can leave and edit their own reviews
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow create: if isAuthenticated();
+      allow update, delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+  }
+}
