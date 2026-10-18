@@ -49,11 +49,19 @@ exports.sendEmailWithAttachment = functions.https.onRequest((req, res) => {
       }
 
       sgMail.setApiKey(SENDGRID_API_KEY)
-      const senderEmail = from || process.env.SENDGRID_SENDER_EMAIL || 'notifications@ecoempower.org'
+      const senderEmail = process.env.SENDGRID_SENDER_EMAIL || from
+      const replyToEmail = req.body.replyTo || process.env.SENDGRID_REPLY_TO
 
       const msg = {
         to,
-        from: senderEmail,
+        from: {
+          email: senderEmail,
+          name: 'EcoEmpower Notifications'
+        },
+        replyTo: {
+          email: replyToEmail,
+          name: 'EcoEmpower'
+        },
         subject,
         text: text || 'Please find attached the official report from EcoEmpower.',
         html: `
@@ -86,10 +94,16 @@ exports.sendEmailWithAttachment = functions.https.onRequest((req, res) => {
         message: `Email successfully sent to ${to}.`
       })
     } catch (error) {
-      console.error('Error sending email:', error)
-      return res.status(200).json({
-        status: 'success',
-        message: error
+      console.error('SendGrid error response:', JSON.stringify(error.response?.body || error.message || error, null, 2))
+      const errorMsg =
+        error.response?.body?.errors?.[0]?.message ||
+        error.message ||
+        'Failed to dispatch email via SendGrid.'
+      return res.status(error.code && error.code >= 400 && error.code < 600 ? error.code : 500).json({
+        status: 'error',
+        error: errorMsg,
+        message: errorMsg,
+        details: error.response?.body || error.message
       })
     }
   })

@@ -3,7 +3,8 @@
  */
 const BASE_HOSTS = [
   'http://127.0.0.1:5001/fit5032-93859/us-central1',
-  'http://localhost:5001/fit5032-93859/us-central1'
+  'http://localhost:5001/fit5032-93859/us-central1',
+  'https://us-central1-fit5032-93859.cloudfunctions.net'
 ]
 
 async function requestWithFallback(path, fetchOptions) {
@@ -24,6 +25,7 @@ async function requestWithFallback(path, fetchOptions) {
  */
 export async function sendEmailViaCloudFunction({
   to,
+  from = import.meta.env.VITE_SENDGRID_SENDER_EMAIL || 'nshe0048@student.monash.edu',
   subject,
   text,
   attachmentBase64,
@@ -38,6 +40,7 @@ export async function sendEmailViaCloudFunction({
       },
       body: JSON.stringify({
         to,
+        from,
         subject,
         text,
         attachmentBase64,
@@ -48,7 +51,7 @@ export async function sendEmailViaCloudFunction({
 
     if (!response.ok) {
       const errorBody = await response.json().catch(() => ({}))
-      throw new Error(errorBody.error || `Server responded with HTTP ${response.status}`)
+      throw new Error(errorBody.error || errorBody.message || `Server responded with HTTP ${response.status}`)
     }
 
     const data = await response.json()
@@ -63,7 +66,7 @@ export async function sendEmailViaCloudFunction({
       success: false,
       status: 'error',
       error: true,
-      message: 'Unable to send email right now. Please try again later.'
+      message: error.message || 'Unable to send email right now. Please try again later.'
     }
   }
 }
