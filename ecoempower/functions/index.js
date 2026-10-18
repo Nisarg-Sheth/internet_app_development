@@ -247,7 +247,9 @@ exports.api = functions.https.onRequest((req, res) => {
             totalSignups = signupsSnapshot.size
             totalHours = signupsSnapshot.docs.reduce((acc, d) => acc + (Number(d.data().hours) || 3), 0)
           }
-        } catch (_) {}
+        } catch (fsErr) {
+          console.warn('Firestore signups query fallback:', fsErr.message)
+        }
 
         return res.status(200).json({
           totalVolunteerHours: totalHours,

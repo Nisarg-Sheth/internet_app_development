@@ -7,13 +7,18 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "emulators": "firebase emulators:start --only functions",
+    "emulators": "firebase emulators:start --only functions --project fit5032-93859",
     "lint": "run-s \"lint:*\"",
     "lint:oxlint": "oxlint . --fix",
     "lint:eslint": "eslint . --fix --cache",
     "format": "prettier --write --experimental-cli src/"
   },
   "dependencies": {
+    "@fullcalendar/core": "^6.1.22",
+    "@fullcalendar/daygrid": "^6.1.22",
+    "@fullcalendar/interaction": "^6.1.22",
+    "@fullcalendar/timegrid": "^6.1.22",
+    "@fullcalendar/vue3": "^6.1.22",
     "@primeuix/themes": "3.0.0",
     "@primevue/themes": "4.0.0",
     "@sendgrid/mail": "^8.1.6",
@@ -25,6 +30,7 @@
     "firebase-admin": "^14.5.0",
     "firebase-functions": "^7.4.0",
     "primevue": "4.0.0",
+    "temporal-polyfill": "^1.0.6",
     "vue": "^3.5.40",
     "vue-router": "^5.2.0"
   },

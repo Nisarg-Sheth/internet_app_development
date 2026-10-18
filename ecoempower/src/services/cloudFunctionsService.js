@@ -1,8 +1,23 @@
 /**
  * Frontend Service to invoke Firebase Cloud Functions
  */
-const EMULATOR_URL = 'http://127.0.0.1:5001/fit5032-93859/us-central1'
-const CLOUD_FUNCTION_BASE_URL = EMULATOR_URL
+const BASE_HOSTS = [
+  'http://127.0.0.1:5001/fit5032-93859/us-central1',
+  'http://localhost:5001/fit5032-93859/us-central1'
+]
+
+async function requestWithFallback(path, fetchOptions) {
+  let lastError = null
+  for (const host of BASE_HOSTS) {
+    try {
+      const response = await fetch(`${host}${path}`, fetchOptions)
+      return response
+    } catch (err) {
+      lastError = err
+    }
+  }
+  throw lastError || new Error('Connection refused')
+}
 
 /**
  * Send email via SendGrid Cloud Function
@@ -15,10 +30,8 @@ export async function sendEmailViaCloudFunction({
   attachmentFilename,
   attachmentType
 }) {
-  const endpoint = `${CLOUD_FUNCTION_BASE_URL}/sendEmailWithAttachment`
-
   try {
-    const response = await fetch(endpoint, {
+    const response = await requestWithFallback('/sendEmailWithAttachment', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -59,9 +72,8 @@ export async function sendEmailViaCloudFunction({
  * Calculate community impact
  */
 export async function calculateServerlessImpact({ hoursContributed = 15, activitiesCount = 3, userEmail = '' } = {}) {
-  const endpoint = `${CLOUD_FUNCTION_BASE_URL}/calculateCommunityImpact`
   try {
-    const response = await fetch(endpoint, {
+    const response = await requestWithFallback('/calculateCommunityImpact', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -106,9 +118,8 @@ export async function calculateServerlessImpact({ hoursContributed = 15, activit
  * Fetch registrations
  */
 export async function fetchRegistrationsViaFunction({ userEmail, role = 'user' } = {}) {
-  const endpoint = `${CLOUD_FUNCTION_BASE_URL}/getActivityRegistrations`
   try {
-    const response = await fetch(endpoint, {
+    const response = await requestWithFallback('/getActivityRegistrations', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ userEmail, role })
@@ -129,9 +140,8 @@ export async function fetchRegistrationsViaFunction({ userEmail, role = 'user' }
  * REST API: GET /api/events
  */
 export async function fetchPublicEventsViaAPI() {
-  const endpoint = `${CLOUD_FUNCTION_BASE_URL}/api/events`
   try {
-    const res = await fetch(endpoint)
+    const res = await requestWithFallback('/api/events', { method: 'GET' })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     return await res.json()
   } catch (e) {
@@ -144,9 +154,8 @@ export async function fetchPublicEventsViaAPI() {
  * REST API: GET /api/community-impact
  */
 export async function fetchPublicImpactViaAPI() {
-  const endpoint = `${CLOUD_FUNCTION_BASE_URL}/api/community-impact`
   try {
-    const res = await fetch(endpoint)
+    const res = await requestWithFallback('/api/community-impact', { method: 'GET' })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     return await res.json()
   } catch (e) {

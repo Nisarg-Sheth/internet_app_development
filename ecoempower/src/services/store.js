@@ -7,10 +7,7 @@ import {
   setDoc,
   addDoc,
   deleteDoc,
-  onSnapshot,
-  query,
-  where,
-  orderBy
+  onSnapshot
 } from 'firebase/firestore'
 import { mockYouthEvents, mockWellnessCircles } from './mockData'
 
@@ -208,53 +205,15 @@ export const useStore = () => {
     },
 
     /**
-     * Appointment Booking with Conflict Management
-     * Checks if user is already booked on the requested date.
+     * Appointment Booking
+     * Allows booking events and wellness circles at any date and time.
      */
-    signUpForActivity: async ({ activity, user, bookingDate, hours = 3, notes = '' }) => {
+    signUpForActivity: async ({ activity, user, bookingDate, bookingTime = '09:00', hours = 3, notes = '' }) => {
       const email = user?.email || state.user?.email || 'volunteer@ecoempower.org'
       const uid = user?.uid || state.user?.uid || 'guest-uid'
       const userName = user?.displayName || state.user?.displayName || email.split('@')[0]
-      const targetDate = bookingDate || activity.date || activity.schedule || '2026-08-25'
-
-      // Booking Constraint: Conflict Check
-      const hasConflict = state.signups.some(
-        (s) =>
-          (s.userId === uid || s.userEmail === email) &&
-          s.eventDate === targetDate &&
-          s.status === 'confirmed' &&
-          String(s.activityId) !== String(activity.id)
-      )
-
-      if (hasConflict) {
-        const conflictingEvent = state.signups.find(
-          (s) =>
-            (s.userId === uid || s.userEmail === email) &&
-            s.eventDate === targetDate &&
-            s.status === 'confirmed'
-        )
-        return {
-          success: false,
-          conflict: true,
-          message: `Booking Conflict: You are already registered for "${conflictingEvent?.activityTitle || 'another activity'}" on ${targetDate}. To ensure fair participation, overlapping bookings are restricted.`
-        }
-      }
-
-      // Check duplicate booking for the same activity
-      const alreadyBooked = state.signups.some(
-        (s) =>
-          (s.userId === uid || s.userEmail === email) &&
-          String(s.activityId) === String(activity.id) &&
-          s.status === 'confirmed'
-      )
-
-      if (alreadyBooked) {
-        return {
-          success: false,
-          conflict: false,
-          message: 'You are already signed up for this activity!'
-        }
-      }
+      const targetDate = bookingDate || activity.date || activity.schedule || new Date().toISOString().split('T')[0]
+      const targetTime = bookingTime || '09:00'
 
       const newSignup = {
         userId: uid,
@@ -265,6 +224,7 @@ export const useStore = () => {
         activityTitle: activity.title || activity.name,
         location: activity.location || 'Melbourne, VIC',
         eventDate: targetDate,
+        eventTime: targetTime,
         hours: Number(hours) || 3,
         notes,
         status: 'confirmed',
@@ -320,7 +280,9 @@ export const useStore = () => {
       state.youthEvents.push(event)
       try {
         await setDoc(doc(db, 'events', String(event.id)), event)
-      } catch (_) {}
+      } catch (err) {
+        console.warn('Firestore addYouthEvent error:', err.message)
+      }
     },
 
     updateYouthEvent: async (updatedEvent) => {
@@ -339,7 +301,9 @@ export const useStore = () => {
       state.youthEvents = state.youthEvents.filter((e) => e.id !== id)
       try {
         await deleteDoc(doc(db, 'events', String(id)))
-      } catch (_) {}
+      } catch (err) {
+        console.warn('Firestore removeYouthEvent error:', err.message)
+      }
     },
 
     // Wellness Circles Actions
