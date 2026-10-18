@@ -183,7 +183,7 @@
                     <span class="small text-muted d-block">Volunteer Email:</span>
                     <strong class="text-dark">{{ formData.userEmail }}</strong>
                   </div>
-                  <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">
+                  <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle px-2 py-1">
                     {{ formData.activityType || 'Activity' }}
                   </span>
                 </div>

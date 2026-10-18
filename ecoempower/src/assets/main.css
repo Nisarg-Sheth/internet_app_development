@@ -76,3 +76,80 @@ body {
   border-radius: 0.75rem;
   z-index: 1;
 }
+
+/* ==========================================================================
+   WCAG 2.1 AA High-Contrast Accessibility Overrides
+   ========================================================================== */
+
+/* Buttons: Ensure 4.5:1 minimum contrast ratio against light backgrounds (#f8f9fa / #fff) */
+.btn-outline-danger {
+  color: #b02a37 !important;
+  border-color: #b02a37 !important;
+}
+.btn-outline-danger:hover,
+.btn-outline-danger:focus,
+.btn-outline-danger:active {
+  background-color: #b02a37 !important;
+  border-color: #b02a37 !important;
+  color: #ffffff !important;
+}
+
+.btn-outline-success {
+  color: #146c43 !important;
+  border-color: #146c43 !important;
+}
+.btn-outline-success:hover,
+.btn-outline-success:focus,
+.btn-outline-success:active {
+  background-color: #146c43 !important;
+  border-color: #146c43 !important;
+  color: #ffffff !important;
+}
+
+.btn-outline-secondary {
+  color: #495057 !important;
+  border-color: #6c757d !important;
+}
+.btn-outline-secondary:hover,
+.btn-outline-secondary:focus,
+.btn-outline-secondary:active {
+  background-color: #495057 !important;
+  border-color: #495057 !important;
+  color: #ffffff !important;
+}
+
+.btn-outline-primary {
+  color: #0b5ed7 !important;
+  border-color: #0b5ed7 !important;
+}
+.btn-outline-primary:hover,
+.btn-outline-primary:focus,
+.btn-outline-primary:active {
+  background-color: #0b5ed7 !important;
+  border-color: #0b5ed7 !important;
+  color: #ffffff !important;
+}
+
+/* Subtle Badges: Ensure foreground text meets 4.5:1 against light pastel backgrounds */
+.bg-primary-subtle.text-primary,
+.badge.bg-primary-subtle.text-primary,
+.badge.bg-primary-subtle {
+  color: #084298 !important; /* Bootstrap primary emphasis: contrast > 7:1 */
+}
+
+.bg-success-subtle.text-success,
+.badge.bg-success-subtle.text-success,
+.badge.bg-success-subtle {
+  color: #0f5132 !important; /* Bootstrap success emphasis: contrast > 7:1 */
+}
+
+/* FullCalendar Day Contrast */
+.fc .fc-daygrid-day-number {
+  color: #1e293b !important;
+}
+.fc .fc-day-other .fc-daygrid-day-number,
+.fc .fc-day-other .fc-daygrid-day-top {
+  color: #475569 !important;
+  opacity: 1 !important;
+}
+

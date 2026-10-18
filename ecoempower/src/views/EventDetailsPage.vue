@@ -11,7 +11,7 @@
         <div class="card shadow-sm border-0 rounded-4" v-if="event">
           <div class="card-body p-4">
             <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
-              <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill fw-semibold">
+              <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle px-3 py-2 rounded-pill fw-semibold">
                 {{ event.category || 'Youth Climate Action' }}
               </span>
               <span class="text-muted small">
@@ -80,7 +80,7 @@
               The calendar displays your current commitments. Click an open day to book this session.
             </p>
           </div>
-          <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-2">
+          <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle rounded-pill px-3 py-2">
             <i class="bi bi-clock me-1"></i>{{ event.schedule || 'Daily at 09:00 AM' }}
           </span>
         </div>
@@ -180,7 +180,7 @@
           <div class="card-header bg-transparent border-0 p-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
             <h4 class="mb-0 fw-bold"><i class="bi bi-star me-2"></i> Reviews ({{ reviews.length }})</h4>
             <div class="d-flex gap-2">
-              <select class="form-select form-select-sm rounded-pill" style="width: auto;" v-model="sortOrder">
+              <select class="form-select form-select-sm rounded-pill" style="width: auto;" v-model="sortOrder" aria-label="Sort reviews by date or rating">
                 <option value="newest">Newest First</option>
                 <option value="highest">Highest Rating</option>
               </select>
@@ -206,7 +206,15 @@
                 <span class="me-2" style="width: 15px;">{{ 6-n }}</span>
                 <i class="bi bi-star-fill text-warning me-2"></i>
                 <div class="progress flex-grow-1 bg-light" style="height: 8px;">
-                  <div class="progress-bar bg-warning" role="progressbar" :style="{ width: getRatingPercentage(6-n) + '%' }"></div>
+                  <div
+                    class="progress-bar bg-warning text-dark"
+                    role="progressbar"
+                    :style="{ width: getRatingPercentage(6-n) + '%' }"
+                    :aria-valuenow="getRatingPercentage(6-n)"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    :aria-label="`${6-n} star reviews percentage: ${getRatingPercentage(6-n)}%`"
+                  ></div>
                 </div>
               </div>
             </div>

@@ -19,7 +19,7 @@
     </div>
 
     <!-- FullCalendar Vue3 Component -->
-    <div class="fullcalendar-wrapper">
+    <div class="fullcalendar-wrapper" ref="calendarWrapper">
       <FullCalendar ref="fullCalendarRef" :options="calendarOptions" />
     </div>
 
@@ -84,7 +84,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useStore } from '../services/store'
 import FullCalendar from '@fullcalendar/vue3'
@@ -116,6 +116,7 @@ const emit = defineEmits(['dateSelect', 'eventClick'])
 const router = useRouter()
 const store = useStore()
 const fullCalendarRef = ref(null)
+const calendarWrapper = ref(null)
 const selectedCalendarEvent = ref(null)
 
 // Compute FullCalendar events from store
@@ -240,6 +241,18 @@ const calendarOptions = {
     center: 'title',
     right: 'dayGridMonth,timeGridWeek'
   },
+  buttonText: {
+    today: 'Today',
+    month: 'Month',
+    week: 'Week',
+    prev: 'Prev',
+    next: 'Next'
+  },
+  buttonHints: {
+    prev: 'Previous page',
+    next: 'Next page',
+    today: 'Current date'
+  },
   events: (fetchInfo, successCallback) => {
     successCallback(calendarEvents.value)
   },
@@ -256,6 +269,57 @@ const calendarOptions = {
   }
 }
 
+// WCAG Accessibility Helper for FullCalendar internal DOM elements
+const fixCalendarAccessibility = () => {
+  if (!calendarWrapper.value) return
+
+  // 1. Fix .fc-more-link (role="button" so aria-expanded is valid, remove empty aria-controls)
+  calendarWrapper.value.querySelectorAll('.fc-more-link, .fc-daygrid-more-link').forEach((link) => {
+    link.setAttribute('role', 'button')
+    if (link.getAttribute('aria-controls') === '') {
+      link.removeAttribute('aria-controls')
+    }
+  })
+
+  // 2. Fix .fc-icon elements with role="img" missing accessible text
+  calendarWrapper.value.querySelectorAll('.fc-icon').forEach((icon) => {
+    if (icon.getAttribute('role') === 'img' || icon.tagName.toLowerCase() === 'span') {
+      if (!icon.getAttribute('aria-label') && !icon.getAttribute('alt')) {
+        if (icon.classList.contains('fc-icon-chevron-left')) {
+          icon.setAttribute('aria-label', 'Previous month')
+        } else if (icon.classList.contains('fc-icon-chevron-right')) {
+          icon.setAttribute('aria-label', 'Next month')
+        } else {
+          icon.setAttribute('aria-hidden', 'true')
+        }
+      }
+    }
+  })
+}
+
+let accessibilityObserver = null
+
+onMounted(() => {
+  fixCalendarAccessibility()
+  if (calendarWrapper.value) {
+    accessibilityObserver = new MutationObserver(() => {
+      fixCalendarAccessibility()
+    })
+    accessibilityObserver.observe(calendarWrapper.value, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['aria-expanded', 'aria-controls', 'class']
+    })
+  }
+})
+
+onUnmounted(() => {
+  if (accessibilityObserver) {
+    accessibilityObserver.disconnect()
+  }
+})
+
 watch(
   calendarEvents,
   () => {
@@ -265,6 +329,7 @@ watch(
         api.refetchEvents()
       }
     }
+    setTimeout(fixCalendarAccessibility, 50)
   },
   { deep: true }
 )
@@ -278,6 +343,7 @@ watch(
         api.gotoDate(newDate)
       }
     }
+    setTimeout(fixCalendarAccessibility, 50)
   }
 )
 </script>
@@ -350,5 +416,22 @@ watch(
   font-size: 0.78rem;
   margin: 1px 2px;
   cursor: pointer;
+}
+
+/* Day Numbers & Inactive Month Day Numbers: WCAG 2.1 AA 4.5:1 Contrast */
+.fullcalendar-wrapper :deep(.fc-daygrid-day-number) {
+  color: #1e293b !important;
+  font-weight: 600;
+}
+
+.fullcalendar-wrapper :deep(.fc-day-other .fc-daygrid-day-number),
+.fullcalendar-wrapper :deep(.fc-day-other .fc-daygrid-day-top) {
+  color: #475569 !important;
+  opacity: 1 !important;
+}
+
+.fullcalendar-wrapper :deep(.fc-daygrid-more-link) {
+  color: #0b5ed7 !important;
+  font-weight: 600;
 }
 </style>

@@ -90,7 +90,7 @@
               <div class="d-flex justify-content-between align-items-center mb-2">
                 <span
                   class="badge rounded-pill small"
-                  :class="item.type === 'event' ? 'bg-primary-subtle text-primary border border-primary-subtle' : 'bg-success-subtle text-success border border-success-subtle'"
+                  :class="item.type === 'event' ? 'bg-primary-subtle text-primary-emphasis border border-primary-subtle' : 'bg-success-subtle text-success-emphasis border border-success-subtle'"
                 >
                   <i :class="item.type === 'event' ? 'bi bi-calendar-event me-1' : 'bi bi-heart-pulse me-1'"></i>
                   {{ item.type === 'event' ? 'Youth Event' : 'Wellness Circle' }}

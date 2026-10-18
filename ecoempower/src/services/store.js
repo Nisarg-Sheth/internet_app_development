@@ -15,6 +15,7 @@ const STORAGE_KEY_EVENTS = 'ecoempower_events_v3'
 const STORAGE_KEY_CIRCLES = 'ecoempower_circles_v3'
 const STORAGE_KEY_REVIEWS = 'ecoempower_reviews_v3'
 const STORAGE_KEY_SIGNUPS = 'ecoempower_signups_v3'
+const STORAGE_KEY_OFFLINE_QUEUE = 'ecoempower_offline_queue_v1'
 
 const safeParse = (key, fallback) => {
   try {
@@ -91,6 +92,8 @@ const state = reactive({
   youthEvents: safeParse(STORAGE_KEY_EVENTS, mockYouthEvents),
   wellnessCircles: safeParse(STORAGE_KEY_CIRCLES, mockWellnessCircles),
   signups: safeParse(STORAGE_KEY_SIGNUPS, defaultSignups),
+  offlineQueue: safeParse(STORAGE_KEY_OFFLINE_QUEUE, []),
+  isSimulatedOffline: false,
   user: null,
   userRole: null,
   isFirestoreSyncing: false,
@@ -110,6 +113,7 @@ watch(() => state.youthEvents, (val) => localStorage.setItem(STORAGE_KEY_EVENTS,
 watch(() => state.wellnessCircles, (val) => localStorage.setItem(STORAGE_KEY_CIRCLES, JSON.stringify(val)), { deep: true })
 watch(() => state.signups, (val) => localStorage.setItem(STORAGE_KEY_SIGNUPS, JSON.stringify(val)), { deep: true })
 watch(() => state.reviews, (val) => localStorage.setItem(STORAGE_KEY_REVIEWS, JSON.stringify(val)), { deep: true })
+watch(() => state.offlineQueue, (val) => localStorage.setItem(STORAGE_KEY_OFFLINE_QUEUE, JSON.stringify(val)), { deep: true })
 
 // Firestore Sync Initializer
 let isInitialized = false
@@ -231,16 +235,43 @@ export const useStore = () => {
         bookedAt: new Date().toISOString()
       }
 
-      // 1. Write to Firestore
+      // Check if real or simulated offline mode is active
+      const isOfflineMode = (typeof navigator !== 'undefined' && !navigator.onLine) || state.isSimulatedOffline
+
+      if (isOfflineMode) {
+        newSignup.id = 'offline-sgn-' + Date.now()
+        newSignup.syncStatus = 'pending_sync'
+        state.signups.unshift(newSignup)
+        state.offlineQueue.push({
+          type: 'signup',
+          data: { ...newSignup },
+          timestamp: new Date().toISOString()
+        })
+        return {
+          success: true,
+          offline: true,
+          conflict: false,
+          signupId: newSignup.id,
+          message: `Booked in Offline Mode! Saved locally to Local Storage and queued for cloud synchronization.`
+        }
+      }
+
+      // Online: write to Firestore
       try {
         const docRef = await addDoc(collection(db, 'signups'), newSignup)
         newSignup.id = docRef.id
       } catch (err) {
-        console.warn('Firestore write warning (saved to reactive store & local cache):', err.message)
-        newSignup.id = 'sgn-' + Date.now()
+        console.warn('Firestore write warning (falling back to Local Storage queue):', err.message)
+        newSignup.id = 'offline-sgn-' + Date.now()
+        newSignup.syncStatus = 'pending_sync'
+        state.offlineQueue.push({
+          type: 'signup',
+          data: { ...newSignup },
+          timestamp: new Date().toISOString()
+        })
       }
 
-      // 2. Update reactive store immediately
+      // Update reactive store & Local Storage immediately
       state.signups.unshift(newSignup)
 
       return {
@@ -275,65 +306,105 @@ export const useStore = () => {
       }
     },
 
-    // Youth Events Actions
+    // Youth Events Actions (Online-only for Admins)
     addYouthEvent: async (event) => {
+      const isOffline = (typeof navigator !== 'undefined' && !navigator.onLine) || state.isSimulatedOffline
+      if (isOffline) {
+        throw new Error('Offline modification rejected: Admin actions (creating/updating/deleting events and circles) require an active internet connection to avoid data conflicts. Offline queuing is restricted to user bookings.')
+      }
       state.youthEvents.push(event)
       try {
         await setDoc(doc(db, 'events', String(event.id)), event)
       } catch (err) {
-        console.warn('Firestore addYouthEvent error:', err.message)
+        state.youthEvents = state.youthEvents.filter((e) => e.id !== event.id)
+        throw new Error(`Failed to save event to cloud database: ${err.message}`, { cause: err })
       }
     },
 
     updateYouthEvent: async (updatedEvent) => {
-      const idx = state.youthEvents.findIndex((e) => String(e.id) === String(updatedEvent.id))
-      if (idx !== -1) {
-        state.youthEvents[idx] = { ...state.youthEvents[idx], ...updatedEvent }
+      const isOffline = (typeof navigator !== 'undefined' && !navigator.onLine) || state.isSimulatedOffline
+      if (isOffline) {
+        throw new Error('Offline modification rejected: Admin actions (creating/updating/deleting events and circles) require an active internet connection to avoid data conflicts.')
+      }
+      const prevIdx = state.youthEvents.findIndex((e) => String(e.id) === String(updatedEvent.id))
+      const prevCopy = prevIdx !== -1 ? { ...state.youthEvents[prevIdx] } : null
+      if (prevIdx !== -1) {
+        state.youthEvents[prevIdx] = { ...state.youthEvents[prevIdx], ...updatedEvent }
       }
       try {
         await setDoc(doc(db, 'events', String(updatedEvent.id)), updatedEvent, { merge: true })
       } catch (err) {
-        console.warn('Firestore updateYouthEvent error:', err.message)
+        if (prevIdx !== -1 && prevCopy) {
+          state.youthEvents[prevIdx] = prevCopy
+        }
+        throw new Error(`Failed to update event in cloud database: ${err.message}`, { cause: err })
       }
     },
 
     removeYouthEvent: async (id) => {
+      const isOffline = (typeof navigator !== 'undefined' && !navigator.onLine) || state.isSimulatedOffline
+      if (isOffline) {
+        throw new Error('Offline deletion rejected: Deleting events while offline is prohibited to prevent data corruption and orphaned attendee signups.')
+      }
+      const prevIdx = state.youthEvents.findIndex((e) => e.id === id)
+      const prevItem = prevIdx !== -1 ? state.youthEvents[prevIdx] : null
       state.youthEvents = state.youthEvents.filter((e) => e.id !== id)
       try {
         await deleteDoc(doc(db, 'events', String(id)))
       } catch (err) {
-        console.warn('Firestore removeYouthEvent error:', err.message)
+        if (prevItem) state.youthEvents.splice(prevIdx, 0, prevItem)
+        throw new Error(`Failed to delete event from cloud database: ${err.message}`, { cause: err })
       }
     },
 
-    // Wellness Circles Actions
+    // Wellness Circles Actions (Online-only for Admins)
     addWellnessCircle: async (circle) => {
+      const isOffline = (typeof navigator !== 'undefined' && !navigator.onLine) || state.isSimulatedOffline
+      if (isOffline) {
+        throw new Error('Offline modification rejected: Admin actions require an active internet connection to avoid data conflicts.')
+      }
       state.wellnessCircles.push(circle)
       try {
         await setDoc(doc(db, 'circles', String(circle.id)), circle)
       } catch (err) {
-        console.warn('Firestore circle write notice:', err.message)
+        state.wellnessCircles = state.wellnessCircles.filter((c) => c.id !== circle.id)
+        throw new Error(`Failed to save circle to cloud database: ${err.message}`, { cause: err })
       }
     },
 
     updateWellnessCircle: async (updatedCircle) => {
-      const idx = state.wellnessCircles.findIndex((c) => String(c.id) === String(updatedCircle.id))
-      if (idx !== -1) {
-        state.wellnessCircles[idx] = { ...state.wellnessCircles[idx], ...updatedCircle }
+      const isOffline = (typeof navigator !== 'undefined' && !navigator.onLine) || state.isSimulatedOffline
+      if (isOffline) {
+        throw new Error('Offline modification rejected: Admin actions require an active internet connection to avoid data conflicts.')
+      }
+      const prevIdx = state.wellnessCircles.findIndex((c) => String(c.id) === String(updatedCircle.id))
+      const prevCopy = prevIdx !== -1 ? { ...state.wellnessCircles[prevIdx] } : null
+      if (prevIdx !== -1) {
+        state.wellnessCircles[prevIdx] = { ...state.wellnessCircles[prevIdx], ...updatedCircle }
       }
       try {
         await setDoc(doc(db, 'circles', String(updatedCircle.id)), updatedCircle, { merge: true })
       } catch (err) {
-        console.warn('Firestore updateWellnessCircle error:', err.message)
+        if (prevIdx !== -1 && prevCopy) {
+          state.wellnessCircles[prevIdx] = prevCopy
+        }
+        throw new Error(`Failed to update circle in cloud database: ${err.message}`, { cause: err })
       }
     },
 
     removeWellnessCircle: async (id) => {
+      const isOffline = (typeof navigator !== 'undefined' && !navigator.onLine) || state.isSimulatedOffline
+      if (isOffline) {
+        throw new Error('Offline deletion rejected: Deleting peer circles while offline is prohibited to prevent data corruption.')
+      }
+      const prevIdx = state.wellnessCircles.findIndex((c) => c.id === id)
+      const prevItem = prevIdx !== -1 ? state.wellnessCircles[prevIdx] : null
       state.wellnessCircles = state.wellnessCircles.filter((c) => c.id !== id)
       try {
         await deleteDoc(doc(db, 'circles', String(id)))
       } catch (err) {
-        console.warn('Firestore circle delete notice:', err.message)
+        if (prevItem) state.wellnessCircles.splice(prevIdx, 0, prevItem)
+        throw new Error(`Failed to delete circle from cloud database: ${err.message}`, { cause: err })
       }
     },
 
@@ -346,6 +417,102 @@ export const useStore = () => {
       if (index !== -1) {
         state.reviews[index] = review
       }
+    },
+
+    // Offline Mode & Local Storage Feature Helpers
+    toggleSimulatedOffline: () => {
+      state.isSimulatedOffline = !state.isSimulatedOffline
+      return state.isSimulatedOffline
+    },
+
+    syncOfflineQueue: async () => {
+      if (state.offlineQueue.length === 0) {
+        return { success: true, syncedCount: 0, message: 'Offline queue is empty. All records are synced.' }
+      }
+
+      const isOffline = (typeof navigator !== 'undefined' && !navigator.onLine) || state.isSimulatedOffline
+      if (isOffline) {
+        throw new Error('Sync aborted: Network connection is offline. Please reconnect to sync pending bookings.')
+      }
+
+      let syncedCount = 0
+      const remaining = []
+      let lastError = null
+
+      for (const item of state.offlineQueue) {
+        if (item.type === 'signup') {
+          try {
+            const { id: _tempId, syncStatus: _s, ...payload } = item.data
+            const docRef = await addDoc(collection(db, 'signups'), payload)
+            // Update local state item to reflect official Firestore document ID
+            const localItem = state.signups.find(s => s.id === item.data.id)
+            if (localItem) {
+              localItem.id = docRef.id
+              delete localItem.syncStatus
+            }
+            syncedCount++
+          } catch (err) {
+            console.error('Failed to sync offline item to Firestore:', err)
+            lastError = err
+            remaining.push(item)
+          }
+        }
+      }
+
+      state.offlineQueue = remaining
+      if (remaining.length > 0) {
+        throw new Error(`Sync conflict: ${remaining.length} queued booking(s) could not be synchronized to the cloud database (${lastError?.message || 'Connection failure'}). Records remain safely stored in Local Storage.`)
+      }
+
+      return {
+        success: true,
+        syncedCount,
+        remainingCount: 0,
+        message: `Successfully synchronized ${syncedCount} offline booking(s) to cloud database!`
+      }
+    },
+
+    getLocalStorageStats: () => {
+      const keys = [
+        { label: 'Youth Events Catalog', key: STORAGE_KEY_EVENTS, count: state.youthEvents.length },
+        { label: 'Wellness Circles', key: STORAGE_KEY_CIRCLES, count: state.wellnessCircles.length },
+        { label: 'Bookings & Signups', key: STORAGE_KEY_SIGNUPS, count: state.signups.length },
+        { label: 'Community Reviews', key: STORAGE_KEY_REVIEWS, count: state.reviews.length },
+        { label: 'Offline Sync Queue', key: STORAGE_KEY_OFFLINE_QUEUE, count: state.offlineQueue.length }
+      ]
+
+      let totalBytes = 0
+      const details = keys.map(k => {
+        const raw = localStorage.getItem(k.key) || ''
+        const bytes = new Blob([raw]).size
+        totalBytes += bytes
+        return {
+          ...k,
+          bytes,
+          sizeKb: (bytes / 1024).toFixed(2),
+          exists: Boolean(raw)
+        }
+      })
+
+      return {
+        totalBytes,
+        totalKb: (totalBytes / 1024).toFixed(2),
+        details,
+        isSimulatedOffline: state.isSimulatedOffline,
+        offlineQueueLength: state.offlineQueue.length
+      }
+    },
+
+    resetLocalStorageToDefaults: () => {
+      state.youthEvents = [...mockYouthEvents]
+      state.wellnessCircles = [...mockWellnessCircles]
+      state.signups = [...defaultSignups]
+      state.offlineQueue = []
+      localStorage.setItem(STORAGE_KEY_EVENTS, JSON.stringify(mockYouthEvents))
+      localStorage.setItem(STORAGE_KEY_CIRCLES, JSON.stringify(mockWellnessCircles))
+      localStorage.setItem(STORAGE_KEY_SIGNUPS, JSON.stringify(defaultSignups))
+      localStorage.setItem(STORAGE_KEY_OFFLINE_QUEUE, JSON.stringify([]))
+      return { success: true, message: 'Local Storage cache has been restored to default seeds.' }
     }
   }
 }

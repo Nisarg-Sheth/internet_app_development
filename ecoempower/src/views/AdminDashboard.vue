@@ -71,38 +71,6 @@
       </div>
     </div>
 
-    <!-- Activity & Volunteer Analytics -->
-    <div class="card shadow-sm border-0 rounded-4 overflow-hidden mb-4">
-      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <div>
-          <h5 class="card-title fw-bold mb-0 text-primary d-flex align-items-center gap-2">
-            <i class="bi bi-graph-up-arrow text-success"></i>
-            Activity & Volunteer Analytics
-          </h5>
-          <small class="text-muted">Volunteer registrations, hours contributed, and initiative categories.</small>
-        </div>
-      </div>
-      <div class="card-body p-4 bg-light">
-        <div class="row g-4">
-          <div class="col-12 col-lg-8">
-            <div class="p-3 bg-white rounded-3 shadow-sm border h-100">
-              <h6 class="fw-bold text-dark mb-3"><i class="bi bi-bar-chart-fill text-primary me-2"></i>Volunteer Service Hours by Activity</h6>
-              <div style="position: relative; height: 260px;">
-                <canvas id="hoursBarChart"></canvas>
-              </div>
-            </div>
-          </div>
-          <div class="col-12 col-lg-4">
-            <div class="p-3 bg-white rounded-3 shadow-sm border h-100">
-              <h6 class="fw-bold text-dark mb-3"><i class="bi bi-pie-chart-fill text-success me-2"></i>Activity Categories Distribution</h6>
-              <div style="position: relative; height: 260px;">
-                <canvas id="categoryPieChart"></canvas>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
 
     <div class="admin-panels">
       <!-- Lists Section -->
@@ -393,7 +361,7 @@
             <!-- Column 2: Focus Area with Column Search -->
             <Column field="focusArea" header="Focus Area" sortable :showFilterMenu="false">
               <template #body="slotProps">
-                <span class="badge bg-success-subtle text-success border border-success-subtle">
+                <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle">
                   {{ slotProps.data.focusArea || 'Eco-Support' }}
                 </span>
               </template>
@@ -611,7 +579,7 @@
             <!-- Column 3: Date -->
             <Column field="eventDate" header="Activity Date" sortable :showFilterMenu="false">
               <template #body="slotProps">
-                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ slotProps.data.eventDate }}</span>
+                <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">{{ slotProps.data.eventDate }}</span>
               </template>
               <template #filter="{ filterModel, filterCallback }">
                 <input
@@ -853,7 +821,6 @@ import { FilterMatchMode } from '@primevue/core/api'
 import { exportToCSV, exportToPDF } from '../services/exportService'
 import SendEmailModal from '../components/SendEmailModal.vue'
 import EditItemModal from '../components/EditItemModal.vue'
-import Chart from 'chart.js/auto'
 
 const store = useStore()
 const route = useRoute()
@@ -995,89 +962,6 @@ const exportSignupsToPDF = () => {
   exportToPDF('EcoEmpower Verified Attendee Roster', store.state.signups, headers)
 }
 
-// Activity Charts using Chart.js
-let hoursChartInstance = null
-let categoryChartInstance = null
-
-const initCharts = () => {
-  // Bar Chart: Volunteer Hours by Activity
-  const barCtx = document.getElementById('hoursBarChart')
-  if (barCtx) {
-    if (hoursChartInstance) hoursChartInstance.destroy()
-
-    const labels = store.state.signups.map(s => {
-      const title = s.activityTitle || 'Activity'
-      return title.length > 16 ? title.substring(0, 16) + '...' : title
-    })
-    const dataValues = store.state.signups.map(s => Number(s.hours) || 4)
-
-    hoursChartInstance = new Chart(barCtx, {
-      type: 'bar',
-      data: {
-        labels: labels.length ? labels : ['Micro-Forest', 'Dune Clean', 'Climate Circle', 'Tree Drive'],
-        datasets: [{
-          label: 'Service Hours Logged',
-          data: dataValues.length ? dataValues : [4, 3.5, 2.5, 8],
-          backgroundColor: 'rgba(25, 135, 84, 0.75)',
-          borderColor: '#198754',
-          borderWidth: 1.5,
-          borderRadius: 6
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { display: true, position: 'top' }
-        },
-        scales: {
-          y: {
-            beginAtZero: true,
-            title: { display: true, text: 'Hours Contributed' }
-          }
-        }
-      }
-    })
-  }
-
-  // Doughnut Chart: Categories Distribution
-  const pieCtx = document.getElementById('categoryPieChart')
-  if (pieCtx) {
-    if (categoryChartInstance) categoryChartInstance.destroy()
-
-    const categoriesMap = {}
-    store.state.youthEvents.forEach(e => {
-      const cat = e.category || 'General'
-      categoriesMap[cat] = (categoriesMap[cat] || 0) + 1
-    })
-    categoriesMap['Wellness Support'] = store.state.wellnessCircles.length
-
-    categoryChartInstance = new Chart(pieCtx, {
-      type: 'doughnut',
-      data: {
-        labels: Object.keys(categoriesMap),
-        datasets: [{
-          data: Object.values(categoriesMap),
-          backgroundColor: [
-            '#0d6efd',
-            '#198754',
-            '#ffc107',
-            '#0dcaf0',
-            '#6f42c1'
-          ],
-          borderWidth: 2
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { position: 'bottom' }
-        }
-      }
-    })
-  }
-}
 
 const handleRouteFilter = () => {
   if (route.query.type === 'circle' || route.hash === '#table-circles') {
@@ -1111,21 +995,11 @@ const handleRouteFilter = () => {
 }
 
 onMounted(() => {
-  setTimeout(() => {
-    initCharts()
-  }, 200)
   handleRouteFilter()
 })
 
 watch(() => route.query, () => {
   handleRouteFilter()
-})
-
-watch(() => store.state.signups.length, () => {
-  initCharts()
-})
-watch(() => store.state.youthEvents.length, () => {
-  initCharts()
 })
 
 const confirmRemoveCircle = (id) => {
@@ -1143,14 +1017,19 @@ const cancelDelete = () => {
   itemToDelete.value = { id: null, type: null }
 }
 
-const executeDelete = () => {
-  if (itemToDelete.value.type === 'circle') {
-    store.removeWellnessCircle(itemToDelete.value.id)
-  } else if (itemToDelete.value.type === 'event') {
-    store.removeYouthEvent(itemToDelete.value.id)
+const executeDelete = async () => {
+  try {
+    if (itemToDelete.value.type === 'circle') {
+      await store.removeWellnessCircle(itemToDelete.value.id)
+    } else if (itemToDelete.value.type === 'event') {
+      await store.removeYouthEvent(itemToDelete.value.id)
+    }
+  } catch (err) {
+    alert(err.message || 'Error deleting activity')
+  } finally {
+    showDeletePanel.value = false
+    itemToDelete.value = { id: null, type: null }
   }
-  showDeletePanel.value = false
-  itemToDelete.value = { id: null, type: null }
 }
 
 // Add Activity Form handling
@@ -1212,7 +1091,7 @@ const validateCapacity = (blur) => {
   }
 }
 
-const submitForm = () => {
+const submitForm = async () => {
   validateTitle(true)
   validateLocation(true)
   if (newActivity.value.type === 'event') {
@@ -1224,41 +1103,45 @@ const submitForm = () => {
     return
   }
 
-  if (newActivity.value.type === 'event') {
-    store.addYouthEvent({
-      id: Date.now(),
-      title: newActivity.value.title,
-      category: 'Community',
-      date: newActivity.value.date,
-      location: newActivity.value.location,
-      capacity: Number(newActivity.value.capacity),
-      registeredCount: 0,
-      status: 'Active',
-      description: newActivity.value.description,
-    })
-  } else {
-    store.addWellnessCircle({
-      id: Date.now(),
-      name: newActivity.value.title,
-      focusArea: 'General Support',
-      facilitator: store.state.user?.email || 'Facilitator',
-      location: newActivity.value.location,
-      rating: 5.0,
-      status: 'Active',
-      description: newActivity.value.description,
-    })
-  }
+  try {
+    if (newActivity.value.type === 'event') {
+      await store.addYouthEvent({
+        id: Date.now(),
+        title: newActivity.value.title,
+        category: 'Community',
+        date: newActivity.value.date,
+        location: newActivity.value.location,
+        capacity: Number(newActivity.value.capacity),
+        registeredCount: 0,
+        status: 'Active',
+        description: newActivity.value.description,
+      })
+    } else {
+      await store.addWellnessCircle({
+        id: Date.now(),
+        name: newActivity.value.title,
+        focusArea: 'General Support',
+        facilitator: store.state.user?.email || 'Facilitator',
+        location: newActivity.value.location,
+        rating: 5.0,
+        status: 'Active',
+        description: newActivity.value.description,
+      })
+    }
 
-  newActivity.value = {
-    type: 'event',
-    title: '',
-    date: '',
-    location: '',
-    capacity: '',
-    description: '',
+    newActivity.value = {
+      type: 'event',
+      title: '',
+      date: '',
+      location: '',
+      capacity: '',
+      description: '',
+    }
+    errors.value = {}
+    alert('Activity added successfully!')
+  } catch (err) {
+    alert(err.message || 'Error adding activity')
   }
-  errors.value = {}
-  alert('Activity added successfully!')
 }
 </script>
 

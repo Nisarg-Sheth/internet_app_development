@@ -1,13 +1,15 @@
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { RouterLink, RouterView, useRouter, useRoute } from 'vue-router'
 import { useStore } from './services/store'
 import { auth } from './services/firebase'
 import { signOut } from 'firebase/auth'
-
+import AiMotivationalDialogue from './components/AiMotivationalDialogue.vue'
 const store = useStore()
 const router = useRouter()
 const route = useRoute()
+const isSyncing = ref(false)
+const syncErrorMessage = ref('')
 
 // Method to control header visibility (e.g. hide header on API data endpoints or CountAPI)
 const showHeader = () => {
@@ -26,8 +28,38 @@ const showHeader = () => {
 // Offline Status Indicator
 const isOnline = ref(typeof navigator !== 'undefined' ? navigator.onLine : true)
 
-const updateOnlineStatus = () => {
+const effectiveOnline = computed(() => {
+  if (store.state.isSimulatedOffline) return false
+  return isOnline.value
+})
+
+const offlineQueueCount = computed(() => store.state.offlineQueue?.length || 0)
+
+const updateOnlineStatus = async () => {
   isOnline.value = navigator.onLine
+  if (navigator.onLine && store.state.offlineQueue.length > 0) {
+    isSyncing.value = true
+    syncErrorMessage.value = ''
+    try {
+      await store.syncOfflineQueue()
+    } catch (err) {
+      syncErrorMessage.value = err.message || 'Offline queue synchronization failed.'
+    } finally {
+      isSyncing.value = false
+    }
+  }
+}
+
+const handleRetrySync = async () => {
+  isSyncing.value = true
+  syncErrorMessage.value = ''
+  try {
+    await store.syncOfflineQueue()
+  } catch (err) {
+    syncErrorMessage.value = err.message || 'Offline queue synchronization failed.'
+  } finally {
+    isSyncing.value = false
+  }
 }
 
 onMounted(() => {
@@ -58,13 +90,40 @@ const logout = async () => {
 
   <!-- Real-time Offline Warning Banner -->
   <div
-    v-if="!isOnline"
-    class="alert alert-warning py-2 mb-0 text-center rounded-0 border-bottom border-warning d-flex align-items-center justify-content-center gap-2 small"
+    v-if="!effectiveOnline"
+    class="alert alert-warning py-2 mb-0 text-center rounded-0 border-bottom border-warning d-flex align-items-center justify-content-center gap-2 small flex-wrap"
     role="status"
     aria-live="polite"
   >
     <i class="bi bi-wifi-off fs-6" aria-hidden="true"></i>
-    <span><strong>Offline Mode:</strong> You are currently disconnected. All cached activities and booking records remain accessible.</span>
+    <span><strong>Offline Mode Active:</strong> You are currently offline. Cached events and circles remain accessible, and new activity bookings will be stored locally.</span>
+    <span v-if="offlineQueueCount > 0" class="badge bg-dark text-white">
+      {{ offlineQueueCount }} offline booking(s) queued
+    </span>
+  </div>
+
+  <!-- Sync Failure Notification Banner -->
+  <div
+    v-if="syncErrorMessage"
+    class="alert alert-danger py-2 mb-0 text-center rounded-0 border-bottom border-danger d-flex align-items-center justify-content-center gap-2 small flex-wrap"
+    role="alert"
+  >
+    <i class="bi bi-exclamation-octagon-fill fs-6 text-danger" aria-hidden="true"></i>
+    <span><strong>Sync Error:</strong> {{ syncErrorMessage }}</span>
+    <button
+      class="btn btn-sm btn-outline-danger py-0 px-2 rounded-pill ms-2"
+      @click="handleRetrySync"
+      :disabled="isSyncing"
+    >
+      {{ isSyncing ? 'Retrying...' : 'Retry Cloud Sync' }}
+    </button>
+    <button
+      type="button"
+      class="btn-close ms-2"
+      style="font-size: 0.65rem;"
+      @click="syncErrorMessage = ''"
+      aria-label="Dismiss error"
+    ></button>
   </div>
 
   <div class="container" v-if="showHeader()">
@@ -116,6 +175,19 @@ const logout = async () => {
       </nav>
 
       <div class="col-md-3 text-end d-flex align-items-center justify-content-end gap-2">
+        <!-- Online / Offline Status Badge -->
+        <div
+          class="badge d-flex align-items-center gap-1 text-nowrap rounded-pill py-1 px-2 border"
+          :class="effectiveOnline ? 'bg-light text-success border-success-subtle' : 'bg-warning-subtle text-dark border-warning'"
+          :title="effectiveOnline ? 'Connected to cloud services' : 'Offline mode active (serving cached data)'"
+        >
+          <span class="status-indicator-dot" :class="effectiveOnline ? 'bg-success' : 'bg-danger'"></span>
+          <span class="small fw-semibold">{{ effectiveOnline ? 'Online' : 'Offline' }}</span>
+          <span v-if="offlineQueueCount > 0" class="badge bg-danger rounded-pill" style="font-size: 0.65rem;" title="Pending offline bookings">
+            {{ offlineQueueCount }} queued
+          </span>
+        </div>
+
         <template v-if="!store.state.user">
           <router-link to="/login" class="btn btn-outline-primary btn-sm">Login</router-link>
           <router-link to="/register" class="btn btn-primary btn-sm">Register</router-link>
@@ -163,6 +235,9 @@ const logout = async () => {
       </p>
     </div>
   </footer>
+
+  <!-- Floating AI Motivational Quote Dialogue (Global for Logged-In Users) -->
+  <AiMotivationalDialogue v-if="store.state.user && showHeader()" />
 </template>
 
 <style scoped>
@@ -173,5 +248,11 @@ const logout = async () => {
 .nav-link.active {
   background-color: #198754 !important;
   color: #fff !important;
+}
+.status-indicator-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
 }
 </style>
