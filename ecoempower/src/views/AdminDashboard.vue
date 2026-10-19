@@ -135,7 +135,7 @@
             <template #header>
               <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 py-2">
                 <span class="small text-muted">
-                  <i class="bi bi-funnel me-1"></i>Search and filter
+                  <i class="bi bi-funnel me-1"></i>Search and filter events
                 </span>
                 <div class="input-group" style="max-width: 280px;">
                   <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
@@ -317,7 +317,7 @@
             <template #header>
               <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 py-2">
                 <span class="small text-muted">
-                  <i class="bi bi-funnel me-1"></i>Search and filter
+                  <i class="bi bi-funnel me-1"></i>Search and filter well circles
                 </span>
                 <div class="input-group" style="max-width: 280px;">
                   <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>

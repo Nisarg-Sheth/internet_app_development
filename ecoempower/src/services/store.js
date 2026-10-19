@@ -154,10 +154,22 @@ export const initFirestoreData = async () => {
     onSnapshot(signupsCol, (snapshot) => {
       if (!snapshot.empty) {
         const remoteSignups = []
+        const seenSignups = new Set()
         snapshot.forEach((docSnap) => {
-          remoteSignups.push({ id: docSnap.id, ...docSnap.data() })
+          const data = docSnap.data()
+          // Only deduplicate if status is confirmed
+          const dedupKey = `${data.userEmail || ''}_${data.activityId || ''}_${data.eventDate || ''}_${data.status || 'confirmed'}`
+          if (seenSignups.has(dedupKey)) {
+            // Purge duplicate document from Firestore database in background
+            deleteDoc(doc(db, 'signups', docSnap.id)).catch(() => {})
+          } else {
+            seenSignups.add(dedupKey)
+            remoteSignups.push({ id: docSnap.id, ...data })
+          }
         })
         state.signups = remoteSignups
+      } else {
+        state.signups = []
       }
     }, (err) => {
       console.warn('Firestore signups listener notice:', err.message)
@@ -218,14 +230,50 @@ export const useStore = () => {
 
     /**
      * Appointment Booking
-     * Allows booking events and wellness circles at any date and time.
+     * Allows booking events and wellness circles at any date and time with conflict management.
      */
     signUpForActivity: async ({ activity, user, bookingDate, bookingTime = '09:00', hours = 3, notes = '' }) => {
+      if (!activity) {
+        throw new Error('Activity data is missing.')
+      }
       const email = user?.email || state.user?.email || 'volunteer@ecoempower.org'
       const uid = user?.uid || state.user?.uid || 'guest-uid'
       const userName = user?.displayName || state.user?.displayName || email.split('@')[0]
       const targetDate = bookingDate || activity.date || activity.schedule || new Date().toISOString().split('T')[0]
       const targetTime = bookingTime || '09:00'
+      const actId = String(activity.id)
+
+      // 1. Idempotency Check: Prevent duplicate bookings for the same activity and date
+      const existingBooking = state.signups.find(
+        (s) => s.userEmail === email &&
+               String(s.activityId) === actId &&
+               s.eventDate === targetDate &&
+               s.status === 'confirmed'
+      )
+      if (existingBooking) {
+        return {
+          success: true,
+          alreadyBooked: true,
+          conflict: false,
+          signupId: existingBooking.id,
+          message: `You are already confirmed for "${activity.title || activity.name}" on ${targetDate}.`
+        }
+      }
+
+      // 2. Conflict Management: Prevent overlapping commitments with other activities on the same date
+      const conflictingBooking = state.signups.find(
+        (s) => s.userEmail === email &&
+               String(s.activityId) !== actId &&
+               s.eventDate === targetDate &&
+               s.status === 'confirmed'
+      )
+      if (conflictingBooking) {
+        return {
+          success: false,
+          conflict: true,
+          message: `Schedule Conflict: You already have a session booked for "${conflictingBooking.activityTitle}" on ${targetDate}.`
+        }
+      }
 
       const newSignup = {
         userId: uid,
@@ -249,7 +297,9 @@ export const useStore = () => {
       if (isOfflineMode) {
         newSignup.id = 'offline-sgn-' + Date.now()
         newSignup.syncStatus = 'pending_sync'
-        state.signups.unshift(newSignup)
+        if (!state.signups.some((s) => s.id === newSignup.id)) {
+          state.signups.unshift(newSignup)
+        }
         state.offlineQueue.push({
           type: 'signup',
           data: { ...newSignup },
@@ -279,8 +329,17 @@ export const useStore = () => {
         })
       }
 
-      // Update reactive store & Local Storage immediately
-      state.signups.unshift(newSignup)
+      // Update reactive store & Local Storage immediately (guaranteeing no duplicate entry)
+      const alreadyInList = state.signups.some(
+        (s) => s.id === newSignup.id ||
+               (s.userEmail === newSignup.userEmail &&
+                String(s.activityId) === String(newSignup.activityId) &&
+                s.eventDate === newSignup.eventDate &&
+                s.status === 'confirmed')
+      )
+      if (!alreadyInList) {
+        state.signups.unshift(newSignup)
+      }
 
       return {
         success: true,

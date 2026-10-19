@@ -149,7 +149,7 @@
               <strong>Schedule Conflict:</strong> You already have a session booked for <strong>"{{ conflictingBooking.activityTitle }}"</strong> on {{ selectedBookingDate }}. Booking conflict management prevents overlapping commitments on the same date.
             </div>
 
-            <div v-else-if="alreadyBookedThisCircleOnDate" class="alert alert-info py-2 px-3 small rounded-3 mt-3 mb-0" role="alert">
+            <div v-else-if="alreadyBookedThisCircleOnDate && !bookingSuccess" class="alert alert-info py-2 px-3 small rounded-3 mt-3 mb-0" role="alert">
               <i class="bi bi-info-circle me-1"></i> You are already confirmed for this session on {{ selectedBookingDate }}.
             </div>
 
@@ -292,7 +292,7 @@ const userRegistration = computed(() => {
   if (!store.state.user) return null
   return store.state.signups.find(
     s => s.userEmail === store.state.user.email &&
-         s.activityId === circleId &&
+         String(s.activityId) === String(circleId) &&
          s.status === 'confirmed'
   )
 })
@@ -304,7 +304,7 @@ const conflictingBooking = computed(() => {
   return store.state.signups.find(
     s => s.userEmail === store.state.user.email &&
          s.eventDate === selectedBookingDate.value &&
-         s.activityId !== circleId &&
+         String(s.activityId) !== String(circleId) &&
          s.status === 'confirmed'
   )
 })
@@ -314,7 +314,7 @@ const alreadyBookedThisCircleOnDate = computed(() => {
   return store.state.signups.find(
     s => s.userEmail === store.state.user.email &&
          s.eventDate === selectedBookingDate.value &&
-         s.activityId === circleId &&
+         String(s.activityId) === String(circleId) &&
          s.status === 'confirmed'
   )
 })
@@ -326,7 +326,11 @@ const isPastDate = computed(() => {
 })
 
 const handleBookSlot = async () => {
-  if (!store.state.user) return
+  if (!store.state.user || isBooking.value) return
+  if (alreadyBookedThisCircleOnDate.value) {
+    bookingError.value = `You are already confirmed for this session on ${selectedBookingDate.value}.`
+    return
+  }
   bookingError.value = ''
   bookingSuccess.value = ''
   isBooking.value = true

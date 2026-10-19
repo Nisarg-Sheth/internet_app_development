@@ -14,7 +14,7 @@
       </template>
       <div class="d-flex align-items-center gap-1" v-if="store.state.user">
         <span class="legend-dot bg-warning"></span>
-        <span class="text-dark fw-medium">{{ filterType === 'user' ? 'My Scheduled Commitments (Conflicts)' : 'My Bookings' }}</span>
+        <span class="text-dark fw-medium">{{ filterType === 'user' ? 'My Scheduled Commitments' : 'My Bookings' }}</span>
       </div>
     </div>
 
@@ -174,10 +174,13 @@ const calendarEvents = computed(() => {
   // 3. User Confirmed Registrations (highlighted)
   if (store.state.user) {
     const userEmail = store.state.user.email
+    const seenSignupEvents = new Set()
     store.state.signups
       .filter((s) => s.userEmail === userEmail && s.status !== 'cancelled')
       .forEach((s) => {
-        if (s.eventDate) {
+        const dedupKey = `${s.userEmail}_${s.activityId}_${s.eventDate}`
+        if (s.eventDate && !seenSignupEvents.has(dedupKey)) {
+          seenSignupEvents.add(dedupKey)
           list.push({
             id: `signup-${s.id}`,
             title: `⭐ Confirmed: ${s.activityTitle}`,
