@@ -148,8 +148,8 @@ export const initFirestoreData = async () => {
   if (isInitialized) return
   isInitialized = true
 
+  // 1. Setup real-time listener for Signups
   try {
-    // 1. Setup real-time listener for Signups
     const signupsCol = collection(db, 'signups')
     onSnapshot(signupsCol, (snapshot) => {
       if (!snapshot.empty) {
@@ -160,10 +160,14 @@ export const initFirestoreData = async () => {
         state.signups = remoteSignups
       }
     }, (err) => {
-      console.warn('Firestore signups listener error (falling back to cache):', err)
+      console.warn('Firestore signups listener notice:', err.message)
     })
+  } catch (err) {
+    console.warn('Firestore signups init error:', err.message)
+  }
 
-    // 2. Setup real-time listener for Events
+  // 2. Setup real-time listener for Events
+  try {
     const eventsCol = collection(db, 'events')
     onSnapshot(eventsCol, (snapshot) => {
       if (!snapshot.empty) {
@@ -174,28 +178,14 @@ export const initFirestoreData = async () => {
         state.youthEvents = remoteEvents
       }
     }, (err) => {
-      console.warn('Firestore events listener error:', err)
+      console.warn('Firestore events listener notice:', err.message)
     })
+  } catch (err) {
+    console.warn('Firestore events init error:', err.message)
+  }
 
-    // Seed events to Firestore if collection is empty
-    const existingEvents = await getDocs(eventsCol)
-    if (existingEvents.empty) {
-      console.log('Seeding initial events into Firestore...')
-      for (const ev of mockYouthEvents) {
-        await setDoc(doc(db, 'events', String(ev.id)), ev)
-      }
-    }
-
-    // Seed initial signups to Firestore if empty
-    const existingSignups = await getDocs(signupsCol)
-    if (existingSignups.empty) {
-      console.log('Seeding initial signups into Firestore...')
-      for (const sgn of defaultSignups) {
-        await setDoc(doc(db, 'signups', sgn.id), sgn)
-      }
-    }
-
-    // 3. Setup real-time listener for Circles
+  // 3. Setup real-time listener for Circles
+  try {
     const circlesCol = collection(db, 'circles')
     onSnapshot(circlesCol, (snapshot) => {
       if (!snapshot.empty) {
@@ -206,19 +196,10 @@ export const initFirestoreData = async () => {
         state.wellnessCircles = hydrateCircles(remoteCircles)
       }
     }, (err) => {
-      console.warn('Firestore circles listener error:', err)
+      console.warn('Firestore circles listener notice:', err.message)
     })
-
-    // Seed initial circles to Firestore if empty
-    const existingCircles = await getDocs(circlesCol)
-    if (existingCircles.empty) {
-      console.log('Seeding initial circles into Firestore...')
-      for (const c of mockWellnessCircles) {
-        await setDoc(doc(db, 'circles', String(c.id)), c)
-      }
-    }
   } catch (err) {
-    console.warn('Firestore initialization notice (operating with local cached data):', err.message)
+    console.warn('Firestore circles init error:', err.message)
   }
 }
 
@@ -332,6 +313,34 @@ export const useStore = () => {
         console.warn('Firestore updateSignup error:', err.message)
       }
     },
+    // Seeding Helper: Populates Firestore events and circles collections if empty (Admin only)
+    seedActivitiesIfEmpty: async () => {
+      try {
+        const eventsCol = collection(db, 'events')
+        const existingEvents = await getDocs(eventsCol)
+        if (existingEvents.empty) {
+          console.log('Seeding initial events into Firestore...')
+          for (const ev of mockYouthEvents) {
+            await setDoc(doc(db, 'events', String(ev.id)), ev)
+          }
+        }
+      } catch (err) {
+        console.warn('Events seeding notice:', err.message)
+      }
+
+      try {
+        const circlesCol = collection(db, 'circles')
+        const existingCircles = await getDocs(circlesCol)
+        if (existingCircles.empty) {
+          console.log('Seeding initial circles into Firestore...')
+          for (const c of mockWellnessCircles) {
+            await setDoc(doc(db, 'circles', String(c.id)), c)
+          }
+        }
+      } catch (err) {
+        console.warn('Circles seeding notice:', err.message)
+      }
+    },
 
     // Youth Events Actions (Online-only for Admins)
     addYouthEvent: async (event) => {
@@ -344,7 +353,8 @@ export const useStore = () => {
         await setDoc(doc(db, 'events', String(event.id)), event)
       } catch (err) {
         state.youthEvents = state.youthEvents.filter((e) => e.id !== event.id)
-        throw new Error(`Failed to save event to cloud database: ${err.message}`, { cause: err })
+        console.error('Firestore event write error:', err)
+        throw new Error(`Failed to save event to cloud database: ${err.message}`)
       }
     },
 
@@ -364,7 +374,8 @@ export const useStore = () => {
         if (prevIdx !== -1 && prevCopy) {
           state.youthEvents[prevIdx] = prevCopy
         }
-        throw new Error(`Failed to update event in cloud database: ${err.message}`, { cause: err })
+        console.error('Firestore updateYouthEvent error:', err)
+        throw new Error(`Failed to update event in cloud database: ${err.message}`)
       }
     },
 
@@ -380,7 +391,8 @@ export const useStore = () => {
         await deleteDoc(doc(db, 'events', String(id)))
       } catch (err) {
         if (prevItem) state.youthEvents.splice(prevIdx, 0, prevItem)
-        throw new Error(`Failed to delete event from cloud database: ${err.message}`, { cause: err })
+        console.error('Firestore deleteYouthEvent error:', err)
+        throw new Error(`Failed to delete event from cloud database: ${err.message}`)
       }
     },
 
@@ -395,7 +407,8 @@ export const useStore = () => {
         await setDoc(doc(db, 'circles', String(circle.id)), circle)
       } catch (err) {
         state.wellnessCircles = state.wellnessCircles.filter((c) => c.id !== circle.id)
-        throw new Error(`Failed to save circle to cloud database: ${err.message}`, { cause: err })
+        console.error('Firestore circle write error:', err)
+        throw new Error(`Failed to save circle to cloud database: ${err.message}`)
       }
     },
 
@@ -415,7 +428,8 @@ export const useStore = () => {
         if (prevIdx !== -1 && prevCopy) {
           state.wellnessCircles[prevIdx] = prevCopy
         }
-        throw new Error(`Failed to update circle in cloud database: ${err.message}`, { cause: err })
+        console.error('Firestore updateWellnessCircle error:', err)
+        throw new Error(`Failed to update circle in cloud database: ${err.message}`)
       }
     },
 
@@ -431,7 +445,8 @@ export const useStore = () => {
         await deleteDoc(doc(db, 'circles', String(id)))
       } catch (err) {
         if (prevItem) state.wellnessCircles.splice(prevIdx, 0, prevItem)
-        throw new Error(`Failed to delete circle from cloud database: ${err.message}`, { cause: err })
+        console.error('Firestore circle delete error:', err)
+        throw new Error(`Failed to delete circle from cloud database: ${err.message}`)
       }
     },
 

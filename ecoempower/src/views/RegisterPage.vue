@@ -54,7 +54,7 @@
 
 <script setup>
 import { ref } from "vue"
-import { getAuth, createUserWithEmailAndPassword, signOut, setPersistence, inMemoryPersistence } from "firebase/auth"
+import { getAuth, createUserWithEmailAndPassword, signOut } from "firebase/auth"
 import { useRouter } from "vue-router"
 import { doc, setDoc } from "firebase/firestore"
 import { db } from "../services/firebase"
@@ -94,7 +94,7 @@ const validatePassword = (blur) => {
       const hasLowercase = /[a-z]/.test(pwd)
       const hasNumber = /\d/.test(pwd)
       const hasSpecialChar = /[!@#$%^&*(),.?":{}|<>]/.test(pwd)
-      
+
       if (pwd.length < minLength) {
         errors.value.password = 'Password must be at least 8 characters long.'
       } else if (!hasUppercase) {
@@ -130,43 +130,39 @@ const validateForm = () => {
   return !errors.value.email && !errors.value.password && !errors.value.confirmPassword
 }
 
-const register = () => {
+const register = async () => {
   if (loading.value) return
-  
+
   registerError.value = ''
-  
+
   if (!validateForm()) {
     registerError.value = 'Please fix the errors before submitting.'
     return
   }
-  
+
   loading.value = true
 
-  setPersistence(auth, inMemoryPersistence)
-    .then(() => createUserWithEmailAndPassword(auth, email.value, password.value))
-    .then((data) => {
-      const user = data.user
-      
-      setDoc(doc(db, 'users', user.uid), {
-        email: user.email,
-        role: role.value
-      }).catch(err => {
-        console.error("Firestore write failed:", err)
-      })
+  try {
+    const userCredential = await createUserWithEmailAndPassword(auth, email.value, password.value)
+    const user = userCredential.user
 
-      signOut(auth).then(() => {
-        store.setUser(null)
-        store.setRole(null)
-        router.push("/login")
-      })
+    // Save role directly to firestore users collection before signing out
+    await setDoc(doc(db, 'users', user.uid), {
+      email: user.email,
+      role: role.value,
+      createdAt: new Date().toISOString()
     })
-    .catch((error) => {
-      console.log(error.code)
-      registerError.value = 'Registration Failed: ' + error.message
-    })
-    .finally(() => {
-      loading.value = false
-    })
+
+    await signOut(auth)
+    store.setUser(null)
+    store.setRole(null)
+    router.push('/login')
+  } catch (error) {
+    console.error('Registration failed:', error)
+    registerError.value = 'Registration Failed: ' + (error.message || 'Unknown error')
+  } finally {
+    loading.value = false
+  }
 }
 </script>
 

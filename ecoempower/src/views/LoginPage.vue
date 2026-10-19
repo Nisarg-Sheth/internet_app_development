@@ -69,10 +69,8 @@ import { useRouter } from 'vue-router'
 import {
   getAuth,
   signInWithEmailAndPassword,
-  setPersistence,
-  inMemoryPersistence,
 } from 'firebase/auth'
-import { doc, getDoc } from 'firebase/firestore'
+import { doc, getDoc, setDoc } from 'firebase/firestore'
 import { db } from '../services/firebase'
 import { useStore } from '../services/store'
 
@@ -88,51 +86,55 @@ const formData = ref({
   password: '',
 })
 
-const login = () => {
-  // ─── [DEV BYPASS] Set useDevBypass to false to use real Firebase Auth ───
-  const useDevBypass = true
-  if (useDevBypass) {
-    const devRole = formData.value.email.toLowerCase().includes('admin') ? 'admin' : 'user'
-    store.setUser({ uid: 'dev-mock-uid', email: formData.value.email || 'dev@example.com' })
-    store.setRole(devRole)
-    router.push(devRole === 'admin' ? '/admin' : '/dashboard')
-    return
-  }
-  // ─────────────────────────────────────────────────────────────────────────
-
+const login = async () => {
   if (loading.value) return
 
   loginError.value = ''
   loading.value = true
 
-  setPersistence(auth, inMemoryPersistence)
-    .then(() => signInWithEmailAndPassword(auth, formData.value.email, formData.value.password))
-    .then(async (userCredential) => {
-      const user = userCredential.user
-      let role = 'user'
+  try {
+    const userCredential = await signInWithEmailAndPassword(auth, formData.value.email, formData.value.password)
+    const user = userCredential.user
+    let role = 'user'
 
-      try {
-        const docSnap = await getDoc(doc(db, 'users', user.uid))
-        if (docSnap.exists()) {
-          role = docSnap.data().role
-        }
-      } catch (e) {
-        console.error('Error fetching role from Firestore:', e)
+    try {
+      const docSnap = await getDoc(doc(db, 'users', user.uid))
+      if (docSnap.exists()) {
+        role = docSnap.data().role || 'user'
+      } else {
+        // Self-heal: If this user document doesn't exist yet in Firestore, create it
+        const inferredRole = (user.email === 'admin@ecoempower.com' || user.email.toLowerCase().includes('admin')) ? 'admin' : 'user'
+        role = inferredRole
+        await setDoc(doc(db, 'users', user.uid), {
+          email: user.email,
+          role: inferredRole,
+          createdAt: new Date().toISOString()
+        })
       }
+    } catch (e) {
+      console.warn('Role lookup warning:', e.message)
+      if (user.email === 'admin@ecoempower.com' || user.email.toLowerCase().includes('admin')) {
+        role = 'admin'
+      }
+    }
 
-      store.setUser(user)
-      store.setRole(role)
+    store.setUser(user)
+    store.setRole(role)
 
-      if (role === 'admin') router.push('/admin')
-      else router.push('/dashboard')
-    })
-    .catch((err) => {
-      console.error(err)
-      loginError.value = 'Incorrect password or username'
-    })
-    .finally(() => {
-      loading.value = false
-    })
+    if (role === 'admin') {
+      if (store.seedActivitiesIfEmpty) {
+        store.seedActivitiesIfEmpty().catch(err => console.warn('Admin seed notice:', err))
+      }
+      router.push('/admin')
+    } else {
+      router.push('/dashboard')
+    }
+  } catch (err) {
+    console.error('Login error:', err)
+    loginError.value = 'Incorrect password or username: ' + (err.message || '')
+  } finally {
+    loading.value = false
+  }
 }
 </script>
 

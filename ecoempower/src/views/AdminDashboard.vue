@@ -662,7 +662,7 @@
             </h5>
           </div>
           <div class="card-body p-4">
-            <form @submit.prevent="submitForm">
+            <form @submit.prevent="submitForm" novalidate>
               <div class="mb-3">
                 <label for="activityType" class="form-label fw-semibold">Activity Type <span class="text-danger">*</span></label>
                 <select class="form-select" id="activityType" v-model="newActivity.type" aria-required="true">
@@ -671,6 +671,7 @@
                 </select>
               </div>
 
+              <!-- Title / Circle Name -->
               <div class="mb-3">
                 <label for="activityTitle" class="form-label fw-semibold">
                   {{ newActivity.type === 'circle' ? 'Circle Name' : 'Activity Title' }} <span class="text-danger">*</span>
@@ -682,6 +683,8 @@
                   v-model="newActivity.title"
                   @blur="() => validateTitle(true)"
                   @input="() => validateTitle(false)"
+                  :class="{ 'is-invalid': errors.title, 'is-valid': newActivity.title && !errors.title }"
+                  :placeholder="newActivity.type === 'circle' ? 'e.g. Mindful Nature Walk' : 'e.g. Coastal Cleanup Drive'"
                   aria-required="true"
                   :aria-invalid="Boolean(errors.title)"
                   aria-describedby="titleError"
@@ -691,6 +694,49 @@
                 </div>
               </div>
 
+              <!-- Focus Area & Facilitator (Only for Wellness Circle) -->
+              <div class="row g-2 mb-3" v-if="newActivity.type === 'circle'">
+                <div class="col-12 col-md-6">
+                  <label for="circleFocusArea" class="form-label fw-semibold">Focus Area <span class="text-danger">*</span></label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    id="circleFocusArea"
+                    v-model="newActivity.focusArea"
+                    @blur="() => validateFocusArea(true)"
+                    @input="() => validateFocusArea(false)"
+                    :class="{ 'is-invalid': errors.focusArea, 'is-valid': newActivity.focusArea && !errors.focusArea }"
+                    placeholder="e.g. Climate Grief, Eco-Mindfulness"
+                    aria-required="true"
+                    :aria-invalid="Boolean(errors.focusArea)"
+                    aria-describedby="focusAreaError"
+                  />
+                  <div v-if="errors.focusArea" id="focusAreaError" class="text-danger mt-1 small" role="alert">
+                    {{ errors.focusArea }}
+                  </div>
+                </div>
+                <div class="col-12 col-md-6">
+                  <label for="circleFacilitator" class="form-label fw-semibold">Facilitator <span class="text-danger">*</span></label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    id="circleFacilitator"
+                    v-model="newActivity.facilitator"
+                    @blur="() => validateFacilitator(true)"
+                    @input="() => validateFacilitator(false)"
+                    :class="{ 'is-invalid': errors.facilitator, 'is-valid': newActivity.facilitator && !errors.facilitator }"
+                    placeholder="e.g. Dr. Sarah Lin"
+                    aria-required="true"
+                    :aria-invalid="Boolean(errors.facilitator)"
+                    aria-describedby="facilitatorError"
+                  />
+                  <div v-if="errors.facilitator" id="facilitatorError" class="text-danger mt-1 small" role="alert">
+                    {{ errors.facilitator }}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Date Picker with current datetime validation -->
               <div class="mb-3" v-if="newActivity.type === 'event'">
                 <label for="activityDate" class="form-label fw-semibold">Date <span class="text-danger">*</span></label>
                 <input
@@ -698,17 +744,20 @@
                   class="form-control"
                   id="activityDate"
                   v-model="newActivity.date"
+                  :min="minDate"
                   @blur="() => validateDate(true)"
                   @input="() => validateDate(false)"
+                  :class="{ 'is-invalid': errors.date, 'is-valid': newActivity.date && !errors.date }"
                   aria-required="true"
                   :aria-invalid="Boolean(errors.date)"
                   aria-describedby="dateError"
                 />
                 <div v-if="errors.date" id="dateError" class="text-danger mt-1 small" role="alert">
                   {{ errors.date }}
-                </div>
+                </div>  
               </div>
 
+              <!-- Location -->
               <div class="mb-3">
                 <label for="activityLocation" class="form-label fw-semibold">Location <span class="text-danger">*</span></label>
                 <input
@@ -718,6 +767,8 @@
                   v-model="newActivity.location"
                   @blur="() => validateLocation(true)"
                   @input="() => validateLocation(false)"
+                  :class="{ 'is-invalid': errors.location, 'is-valid': newActivity.location && !errors.location }"
+                  placeholder="e.g. Royal Botanic Gardens, Melbourne"
                   aria-required="true"
                   :aria-invalid="Boolean(errors.location)"
                   aria-describedby="locError"
@@ -727,40 +778,20 @@
                 </div>
               </div>
 
-              <div class="row g-3 mb-3" v-if="newActivity.type === 'circle'">
-                <div class="col-12 col-md-6">
-                  <label for="circleFocusArea" class="form-label fw-semibold">Focus Area <span class="text-danger">*</span></label>
-                  <input
-                    type="text"
-                    class="form-control"
-                    id="circleFocusArea"
-                    v-model="newActivity.focusArea"
-                    placeholder="e.g. Climate Grief, Eco-Mindfulness"
-                    required
-                  />
-                </div>
-                <div class="col-12 col-md-6">
-                  <label for="circleFacilitator" class="form-label fw-semibold">Facilitator <span class="text-danger">*</span></label>
-                  <input
-                    type="text"
-                    class="form-control"
-                    id="circleFacilitator"
-                    v-model="newActivity.facilitator"
-                    placeholder="e.g. Dr. Sarah Lin"
-                    required
-                  />
-                </div>
-              </div>
-
+              <!-- Capacity (for Youth Events) -->
               <div class="mb-3" v-if="newActivity.type === 'event'">
-                <label for="activityCapacity" class="form-label fw-semibold">Capacity (Max 500) <span class="text-danger">*</span></label>
+                <label for="activityCapacity" class="form-label fw-semibold">Capacity (1 - 500) <span class="text-danger">*</span></label>
                 <input
                   type="number"
+                  min="1"
+                  max="500"
                   class="form-control"
                   id="activityCapacity"
                   v-model="newActivity.capacity"
                   @blur="() => validateCapacity(true)"
                   @input="() => validateCapacity(false)"
+                  :class="{ 'is-invalid': errors.capacity, 'is-valid': newActivity.capacity && !errors.capacity }"
+                  placeholder="e.g. 50"
                   aria-required="true"
                   :aria-invalid="Boolean(errors.capacity)"
                   aria-describedby="capError"
@@ -770,6 +801,7 @@
                 </div>
               </div>
 
+              <!-- Description -->
               <div class="mb-4">
                 <label for="activityDescription" class="form-label fw-semibold">Description (Optional)</label>
                 <textarea
@@ -777,8 +809,16 @@
                   id="activityDescription"
                   rows="3"
                   v-model="newActivity.description"
+                  @blur="() => validateDescription(true)"
+                  @input="() => validateDescription(false)"
+                  :class="{ 'is-invalid': errors.description }"
+                  maxlength="500"
                   placeholder="Provide brief details about this activity..."
                 ></textarea>
+                <div class="d-flex justify-content-between mt-1">
+                  <small v-if="errors.description" class="text-danger">{{ errors.description }}</small>
+                  <small class="text-muted ms-auto">{{ (newActivity.description || '').length }}/500</small>
+                </div>
               </div>
 
               <button type="submit" class="btn btn-primary w-100 py-2 rounded-pill fw-bold">
@@ -857,6 +897,16 @@ const route = useRoute()
 const activeTable = ref('events')
 const isEmailModalOpen = ref(false)
 const emailRecipient = ref('')
+
+onMounted(async () => {
+  if (store.seedActivitiesIfEmpty) {
+    try {
+      await store.seedActivitiesIfEmpty()
+    } catch (e) {
+      console.warn('AdminDashboard auto-seed notice:', e)
+    }
+  }
+})
 
 // Edit Modal State
 const isEditModalOpen = ref(false)
@@ -1063,10 +1113,16 @@ const executeDelete = async () => {
 }
 
 // Add Activity Form handling
+const minDate = computed(() => {
+  const d = new Date()
+  return d.toISOString().split('T')[0]
+})
+
 const newActivity = ref({
   type: 'event',
   title: '',
-  date: '',
+  date: minDate.value,
+  time: '10:00',
   location: '',
   capacity: '',
   focusArea: '',
@@ -1076,12 +1132,20 @@ const newActivity = ref({
 
 const errors = ref({})
 
+// Clear errors when switching between Event and Wellness Circle
+watch(() => newActivity.value.type, () => {
+  errors.value = {}
+})
+
 const validateTitle = (blur) => {
   if (blur || newActivity.value.title !== '') {
-    if (newActivity.value.title.trim() === '') {
-      errors.value.title = 'Title is required.'
-    } else if (newActivity.value.title.length < 5) {
-      errors.value.title = 'Title must be at least 5 characters.'
+    const t = (newActivity.value.title || '').trim()
+    if (!t) {
+      errors.value.title = newActivity.value.type === 'circle' ? 'Circle name is required.' : 'Activity title is required.'
+    } else if (t.length < 3) {
+      errors.value.title = newActivity.value.type === 'circle' ? 'Circle name must be at least 3 characters.' : 'Activity title must be at least 3 characters.'
+    } else if (t.length > 100) {
+      errors.value.title = 'Title cannot exceed 100 characters.'
     } else {
       errors.value.title = ''
     }
@@ -1089,19 +1153,42 @@ const validateTitle = (blur) => {
 }
 
 const validateDate = (blur) => {
-  if (newActivity.value.type === 'event' && (blur || newActivity.value.date !== '')) {
+  if (newActivity.value.type !== 'event') return
+  if (blur || newActivity.value.date !== '') {
     if (!newActivity.value.date) {
       errors.value.date = 'Date is required.'
-    } else {
-      errors.value.date = ''
+      return
     }
+
+    const selectedDateStr = newActivity.value.date
+    const now = new Date()
+
+    // 1. Verify valid date format
+    const selectedDateOnly = new Date(`${selectedDateStr}T00:00:00`)
+    if (isNaN(selectedDateOnly.getTime())) {
+      errors.value.date = 'Please select a valid date.'
+      return
+    }
+
+    // 2. Validate against current date (prevent past dates)
+    const todayStart = new Date()
+    todayStart.setHours(0, 0, 0, 0)
+
+    if (selectedDateOnly < todayStart) {
+      errors.value.date = 'Date cannot be in the past. Please select today or an upcoming date.'
+      return
+    }
+    errors.value.date = ''
   }
 }
 
 const validateLocation = (blur) => {
   if (blur || newActivity.value.location !== '') {
-    if (newActivity.value.location.trim() === '') {
+    const loc = (newActivity.value.location || '').trim()
+    if (!loc) {
       errors.value.location = 'Location is required.'
+    } else if (loc.length < 3) {
+      errors.value.location = 'Location must be at least 3 characters.'
     } else {
       errors.value.location = ''
     }
@@ -1110,61 +1197,120 @@ const validateLocation = (blur) => {
 
 const validateCapacity = (blur) => {
   if (newActivity.value.type === 'event' && (blur || newActivity.value.capacity !== '')) {
-    const val = Number(newActivity.value.capacity)
-    if (!newActivity.value.capacity) {
-      errors.value.capacity = 'Capacity is required.'
-    } else if (isNaN(val) || val <= 0) {
-      errors.value.capacity = 'Capacity must be greater than 0.'
-    } else if (val > 500) {
-      errors.value.capacity = 'Capacity cannot exceed 500.'
+    if (!newActivity.value.capacity && newActivity.value.capacity !== 0) {
+      errors.value.capacity = 'Capacity is required for youth events.'
     } else {
-      errors.value.capacity = ''
+      const val = Number(newActivity.value.capacity)
+      if (isNaN(val) || val < 1) {
+        errors.value.capacity = 'Capacity must be at least 1 attendee.'
+      } else if (val > 500) {
+        errors.value.capacity = 'Capacity cannot exceed 500 attendees.'
+      } else {
+        errors.value.capacity = ''
+      }
+    }
+  }
+}
+
+const validateFocusArea = (blur) => {
+  if (newActivity.value.type === 'circle' && (blur || newActivity.value.focusArea !== '')) {
+    const fa = (newActivity.value.focusArea || '').trim()
+    if (!fa) {
+      errors.value.focusArea = 'Focus area is required.'
+    } else if (fa.length < 3) {
+      errors.value.focusArea = 'Focus area must be at least 3 characters.'
+    } else {
+      errors.value.focusArea = ''
+    }
+  }
+}
+
+const validateFacilitator = (blur) => {
+  if (newActivity.value.type === 'circle' && (blur || newActivity.value.facilitator !== '')) {
+    const fac = (newActivity.value.facilitator || '').trim()
+    if (!fac) {
+      errors.value.facilitator = 'Facilitator name is required.'
+    } else if (fac.length < 2) {
+      errors.value.facilitator = 'Facilitator name must be at least 2 characters.'
+    } else {
+      errors.value.facilitator = ''
+    }
+  }
+}
+
+const validateDescription = (blur) => {
+  if (blur || newActivity.value.description !== '') {
+    if (newActivity.value.description && newActivity.value.description.length > 500) {
+      errors.value.description = 'Description cannot exceed 500 characters.'
+    } else {
+      errors.value.description = ''
     }
   }
 }
 
 const submitForm = async () => {
+  // Trigger validations for active fields
   validateTitle(true)
   validateLocation(true)
+  validateDescription(true)
+
   if (newActivity.value.type === 'event') {
     validateDate(true)
     validateCapacity(true)
+  } else {
+    validateFocusArea(true)
+    validateFacilitator(true)
   }
 
-  if (Object.values(errors.value).some((err) => err)) {
+  // Check only active error keys for the selected activity type
+  const activeKeys = newActivity.value.type === 'event'
+    ? ['title', 'date', 'location', 'capacity', 'description']
+    : ['title', 'location', 'focusArea', 'facilitator', 'description']
+
+  const hasErrors = activeKeys.some((k) => Boolean(errors.value[k]))
+  if (hasErrors) {
     return
   }
 
   try {
+    const formattedSchedule = newActivity.value.date ? `${newActivity.value.date}` : 'Weekly Sessions'
+
     if (newActivity.value.type === 'event') {
       await store.addYouthEvent({
         id: Date.now(),
-        title: newActivity.value.title,
+        title: newActivity.value.title.trim(),
         category: 'Community',
         date: newActivity.value.date,
-        location: newActivity.value.location,
+        fixedTime: newActivity.value.time || '09:00',
+        schedule: formattedSchedule,
+        location: newActivity.value.location.trim(),
         capacity: Number(newActivity.value.capacity),
         registeredCount: 0,
         status: 'Active',
-        description: newActivity.value.description,
+        description: (newActivity.value.description || '').trim(),
       })
     } else {
       await store.addWellnessCircle({
         id: Date.now(),
-        name: newActivity.value.title,
-        focusArea: newActivity.value.focusArea || 'Eco-Mindfulness',
-        facilitator: newActivity.value.facilitator || store.state.user?.displayName || 'Community Guide',
-        location: newActivity.value.location,
+        name: newActivity.value.title.trim(),
+        focusArea: newActivity.value.focusArea.trim(),
+        facilitator: newActivity.value.facilitator.trim(),
+        date: newActivity.value.date,
+        fixedTime: newActivity.value.time || '10:00',
+        schedule: formattedSchedule,
+        location: newActivity.value.location.trim(),
         rating: 5.0,
         status: 'Active',
-        description: newActivity.value.description,
+        description: (newActivity.value.description || '').trim(),
       })
     }
 
+    const currentType = newActivity.value.type
     newActivity.value = {
-      type: 'event',
+      type: currentType,
       title: '',
-      date: '',
+      date: minDate.value,
+      time: '10:00',
       location: '',
       capacity: '',
       focusArea: '',
@@ -1172,7 +1318,7 @@ const submitForm = async () => {
       description: '',
     }
     errors.value = {}
-    alert('Activity added successfully!')
+    alert(`Activity added successfully!`)
   } catch (err) {
     alert(err.message || 'Error adding activity')
   }
