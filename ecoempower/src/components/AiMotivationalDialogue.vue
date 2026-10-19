@@ -46,12 +46,13 @@
   <button
     v-else-if="!isVisible"
     type="button"
-    class="btn btn-sm btn-light border shadow-sm rounded-pill position-fixed start-0 bottom-0 m-3 z-3 py-1 px-3 d-flex align-items-center gap-1 text-success fw-semibold"
+    class="btn btn-sm btn-light border shadow-sm rounded-pill position-fixed start-0 bottom-0 m-3 z-3 py-1 px-3 d-flex align-items-center gap-1 text-success-emphasis fw-semibold"
+    style="color: #0f5132 !important;"
     @click="openDialogue"
     aria-label="Open Eco Motivation message"
     title="Open Eco Motivation message"
   >
-    🌱 <span class="small">Eco Motivation</span>
+    🌱 <span class="small" style="color: #0f5132 !important;">Eco Motivation</span>
   </button>
 </template>
 

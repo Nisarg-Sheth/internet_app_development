@@ -29,10 +29,10 @@
         <div class="card border-0 shadow-sm rounded-4 bg-primary text-white p-3 h-100">
           <div class="d-flex justify-content-between align-items-center">
             <div>
-              <div class="small text-white-50">Youth Events</div>
+              <div class="small fw-semibold text-white">Youth Events</div>
               <div class="fs-3 fw-bold">{{ store.state.youthEvents.length }}</div>
             </div>
-            <i class="bi bi-calendar-check fs-1 text-white-50"></i>
+            <i class="bi bi-calendar-check fs-1 text-white opacity-75" aria-hidden="true"></i>
           </div>
         </div>
       </div>
@@ -40,10 +40,10 @@
         <div class="card border-0 shadow-sm rounded-4 bg-success text-white p-3 h-100">
           <div class="d-flex justify-content-between align-items-center">
             <div>
-              <div class="small text-white-50">Wellness Circles</div>
+              <div class="small fw-semibold text-white">Wellness Circles</div>
               <div class="fs-3 fw-bold">{{ store.state.wellnessCircles.length }}</div>
             </div>
-            <i class="bi bi-heart-pulse fs-1 text-white-50"></i>
+            <i class="bi bi-heart-pulse fs-1 text-white opacity-75" aria-hidden="true"></i>
           </div>
         </div>
       </div>
@@ -51,10 +51,10 @@
         <div class="card border-0 shadow-sm rounded-4 bg-info text-dark p-3 h-100">
           <div class="d-flex justify-content-between align-items-center">
             <div>
-              <div class="small text-dark-50">Registered Attendees</div>
+              <div class="small fw-semibold text-dark">Registered Attendees</div>
               <div class="fs-3 fw-bold">{{ store.state.signups.length }}</div>
             </div>
-            <i class="bi bi-people-fill fs-1 text-dark-50"></i>
+            <i class="bi bi-people-fill fs-1 text-dark opacity-75" aria-hidden="true"></i>
           </div>
         </div>
       </div>
@@ -62,10 +62,10 @@
         <div class="card border-0 shadow-sm rounded-4 bg-dark text-white p-3 h-100">
           <div class="d-flex justify-content-between align-items-center">
             <div>
-              <div class="small text-white-50">Total Volunteer Hours</div>
-              <div class="fs-3 fw-bold text-success">{{ totalVolunteerHours }} hrs</div>
+              <div class="small fw-semibold text-white">Total Volunteer Hours</div>
+              <div class="fs-3 fw-bold" style="color: #20c997 !important;">{{ totalVolunteerHours }} hrs</div>
             </div>
-            <i class="bi bi-clock-history fs-1 text-white-50"></i>
+            <i class="bi bi-clock-history fs-1 text-white opacity-75" aria-hidden="true"></i>
           </div>
         </div>
       </div>
@@ -96,7 +96,7 @@
             >
               <option value="events">Youth Climate Events ({{ store.state.youthEvents.length }})</option>
               <option value="circles">Wellness Peer Circles ({{ store.state.wellnessCircles.length }})</option>
-              <option value="registrations">Activity Registrations & Attendees ({{ store.state.signups.length }})</option>
+              <option value="registrations">Registrations ({{ store.state.signups.length }})</option>
             </select>
           </div>
         </div>

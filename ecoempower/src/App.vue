@@ -175,11 +175,11 @@ const logout = async () => {
         <!-- Online / Offline Status Badge -->
         <div
           class="badge d-flex align-items-center gap-1 text-nowrap rounded-pill py-1 px-2 border"
-          :class="effectiveOnline ? 'bg-light text-success border-success-subtle' : 'bg-warning-subtle text-dark border-warning'"
+          :class="effectiveOnline ? 'bg-success-subtle text-success-emphasis border-success-subtle' : 'bg-warning-subtle text-dark border-warning'"
           :title="effectiveOnline ? 'Connected to cloud services' : 'Offline mode active (serving cached data)'"
         >
           <span class="status-indicator-dot" :class="effectiveOnline ? 'bg-success' : 'bg-danger'"></span>
-          <span class="small fw-semibold">{{ effectiveOnline ? 'Online' : 'Offline' }}</span>
+          <span class="small fw-semibold" :style="effectiveOnline ? 'color: #0f5132 !important;' : 'color: #212529 !important;'">{{ effectiveOnline ? 'Online' : 'Offline' }}</span>
           <span v-if="offlineQueueCount > 0" class="badge bg-danger rounded-pill" style="font-size: 0.65rem;" title="Pending offline bookings">
             {{ offlineQueueCount }} queued
           </span>

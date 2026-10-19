@@ -143,13 +143,17 @@ body {
   color: #0f5132 !important; /* Bootstrap success emphasis: contrast > 7:1 */
 }
 
-/* FullCalendar Day Contrast */
-.fc .fc-daygrid-day-number {
-  color: #1e293b !important;
+/* Code Tag Contrast (meets WCAG 2 AA >= 4.5:1 against light and white backgrounds) */
+code {
+  color: #8a1f44 !important;
+  font-weight: 600;
 }
-.fc .fc-day-other .fc-daygrid-day-number,
-.fc .fc-day-other .fc-daygrid-day-top {
-  color: #475569 !important;
-  opacity: 1 !important;
+
+/* Light background text-success buttons and badges (contrast > 7:1) */
+.btn-light.text-success,
+.badge.bg-light.text-success,
+.text-success-emphasis {
+  color: #0f5132 !important;
 }
+
 

@@ -35,7 +35,7 @@
 
               <div class="bg-light p-3 rounded-3 border mb-3 small font-monospace text-secondary">
                 <div class="fw-bold text-dark mb-1">Expected Response Schema:</div>
-                <code>[ { id, title, category, schedule, location, coordinates, capacity, registeredCount } ]</code>
+                <code class="fw-bold" style="color: #6a1a36 !important;">[ { id, title, category, schedule, location, coordinates, capacity, registeredCount } ]</code>
               </div>
             </div>
 
@@ -75,7 +75,7 @@
 
               <div class="bg-light p-3 rounded-3 border mb-3 small font-monospace text-secondary">
                 <div class="fw-bold text-dark mb-1">Expected Response Schema:</div>
-                <code>{ totalVolunteerHours, totalCommunitySignups, carbonOffsetKg, treesPlanted, wasteDivertedKg, activeProjects }</code>
+                <code class="fw-bold" style="color: #6a1a36 !important;">{ totalVolunteerHours, totalCommunitySignups, carbonOffsetKg, treesPlanted, wasteDivertedKg, activeProjects }</code>
               </div>
             </div>
 
