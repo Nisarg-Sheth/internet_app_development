@@ -12,15 +12,14 @@
 
 const GEMINI_API_KEY =
   import.meta.env?.VITE_GEMINI_API_KEY ||
-  import.meta.env?.GEMINI_API_KEY ||
-  'AQ.Ab8RN6KLnuPsN9V1f2MjF0y0rLC3t-oZak6DVU7qjkxtBiQ0yw'
+  import.meta.env?.GEMINI_API_KEY
 
-// Preferred model fallback cascade
+// Preferred model fallback cascade (active models with free tier quota)
 const CANDIDATE_MODELS = [
-  'gemini-flash-latest',
-  'gemini-2.5-flash-lite',
-  'gemini-3.5-flash',
-  'gemini-3.8-flash'
+  'gemini-3.1-flash-lite',
+  'gemini-3.5-flash-lite',
+  'gemini-3.7-flash',
+  'gemma-4-26b-a4b-it'
 ]
 
 // Abuse prevention: 2.5s client-side request throttle
@@ -97,8 +96,7 @@ Guidelines:
           contents: [{ parts: [{ text: lockedPrompt }] }],
           generationConfig: {
             temperature: 0.75,
-            maxOutputTokens: 1200,
-            thinkingConfig: { thinkingBudget: 0 }
+            maxOutputTokens: 1200
           }
         })
       })

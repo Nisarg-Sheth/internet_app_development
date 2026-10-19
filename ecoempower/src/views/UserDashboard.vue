@@ -24,7 +24,7 @@
         <div class="card shadow-sm h-100 border-0 rounded-4 overflow-hidden">
           <div class="card-header bg-primary text-white py-3 d-flex justify-content-between align-items-center">
             <h5 class="mb-0 fw-bold"><i class="bi bi-calendar-check me-2"></i> My Bookings</h5>
-            <span class="badge bg-light text-primary fw-semibold">{{ userActivities.length }} Active</span>
+            <span class="badge bg-light text-primary fw-bold" style="color: #084298 !important;">{{ userActivities.length }} Active</span>
           </div>
           <div class="card-body p-4">
             <div class="d-flex align-items-center justify-content-center gap-3 mb-3">
