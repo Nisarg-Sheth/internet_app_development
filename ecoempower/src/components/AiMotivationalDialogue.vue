@@ -1,7 +1,7 @@
 <template>
-  <!-- Only pops up when a message is ready -->
+  <!-- Toast modal: displays when isVisible is true -->
   <aside
-    v-if="isVisible && (currentUrge || errorMessage)"
+    v-if="isVisible"
     class="eco-nudge-toast position-fixed start-0 bottom-0 m-3 z-3 bg-white border shadow-sm rounded-3 p-3 animate-slide-up"
     style="max-width: 320px; width: calc(100vw - 32px);"
     role="region"
@@ -33,9 +33,23 @@
       </div>
     </div>
 
-    <!-- Message text (no nested speech bubbles or extra boxes) -->
-    <div v-if="errorMessage" class="small text-danger fw-semibold">
+    <!-- Message text or Loading state -->
+    <div v-if="isLoading && !currentUrge" class="small text-muted d-flex align-items-center gap-2 py-1">
+      <span class="spinner-border spinner-border-sm text-success" role="status" aria-hidden="true"></span>
+      <span>Generating mindful reminder...</span>
+    </div>
+    <div v-else-if="errorMessage" class="small text-danger fw-semibold">
       {{ errorMessage }}
+      <div class="mt-2">
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-success py-0 px-2 rounded-pill"
+          style="font-size: 0.75rem;"
+          @click="fetchUrge"
+        >
+          Retry
+        </button>
+      </div>
     </div>
     <div v-else class="small text-dark lh-sm">
       {{ currentUrge }}
@@ -44,7 +58,7 @@
 
   <!-- Discreet trigger button when closed -->
   <button
-    v-else-if="!isVisible"
+    v-else
     type="button"
     class="btn btn-sm btn-light border shadow-sm rounded-pill position-fixed start-0 bottom-0 m-3 z-3 py-1 px-3 d-flex align-items-center gap-1 text-success-emphasis fw-semibold"
     style="color: #0f5132 !important;"
@@ -83,7 +97,7 @@ const startCooldown = (seconds = 3) => {
 
 const fetchUrge = async () => {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    errorMessage.value = 'could not connect, check your internet connection'
+    errorMessage.value = 'Could not connect, check your internet connection'
     isVisible.value = true
     return
   }
@@ -100,20 +114,15 @@ const fetchUrge = async () => {
     const res = await fetchMotivationalQuote(context)
     currentUrge.value = res.urge
     errorMessage.value = ''
-    // Pop up only once the message is ready
     isVisible.value = true
     startCooldown(3)
   } catch (err) {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      errorMessage.value = 'could not connect, check your internet connection'
+      errorMessage.value = 'Could not connect, check your internet connection'
     } else if (err.message && err.message.includes('internet')) {
-      errorMessage.value = 'could not connect, check your internet connection'
+      errorMessage.value = 'Could not connect, check your internet connection'
     } else {
-      errorMessage.value = 'Error: could not connect, try again later'
-    }
-    // Only show popup with error if it was an active user click
-    if (isVisible.value) {
-      currentUrge.value = ''
+      errorMessage.value = 'Could not connect, try again later'
     }
   } finally {
     isLoading.value = false
@@ -121,9 +130,8 @@ const fetchUrge = async () => {
 }
 
 const openDialogue = () => {
-  if (currentUrge.value) {
-    isVisible.value = true
-  } else {
+  isVisible.value = true
+  if (!currentUrge.value && !isLoading.value) {
     fetchUrge()
   }
 }
