@@ -883,7 +883,7 @@
 
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useStore } from '../services/store'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
@@ -894,11 +894,16 @@ import EditItemModal from '../components/EditItemModal.vue'
 
 const store = useStore()
 const route = useRoute()
+const router = useRouter()
 const activeTable = ref('events')
 const isEmailModalOpen = ref(false)
 const emailRecipient = ref('')
 
 onMounted(async () => {
+  if (!store.state.user || store.state.userRole !== 'admin') {
+    router.replace('/login')
+    return
+  }
   if (store.seedActivitiesIfEmpty) {
     try {
       await store.seedActivitiesIfEmpty()

@@ -197,7 +197,8 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { useStore } from '../services/store'
 import { exportToPDF } from '../services/exportService'
 import { calculateServerlessImpact } from '../services/cloudFunctionsService'
@@ -205,10 +206,17 @@ import SendEmailModal from '../components/SendEmailModal.vue'
 import FullCalendarSchedule from '../components/FullCalendarSchedule.vue'
 
 const store = useStore()
+const router = useRouter()
 const isEmailModalOpen = ref(false)
 const isCalculatingServerless = ref(false)
 const serverlessResult = ref(null)
 const calculationError = ref('')
+
+onMounted(() => {
+  if (!store.state.user || store.state.userRole !== 'user') {
+    router.replace('/login')
+  }
+})
 
 const userActivities = computed(() => {
   if (!store.state.user) return []

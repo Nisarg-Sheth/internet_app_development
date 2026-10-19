@@ -94,7 +94,7 @@ const router = createRouter({
 
 import { auth, db } from '../services/firebase'
 import { useStore } from '../services/store'
-import { onAuthStateChanged } from 'firebase/auth'
+import { onAuthStateChanged, signOut } from 'firebase/auth'
 import { doc, getDoc } from 'firebase/firestore'
 
 let isAuthReady = false
@@ -105,21 +105,32 @@ const authPromise = new Promise((resolve) => {
 
 onAuthStateChanged(auth, async (user) => {
   const store = useStore()
-  store.setUser(user)
 
   if (user) {
     try {
+      // Securely verify user role directly from Cloud Firestore
       const docSnap = await getDoc(doc(db, 'users', user.uid))
-      if (docSnap.exists()) {
+      if (docSnap.exists() && docSnap.data()?.role) {
+        store.setUser(user)
         store.setRole(docSnap.data().role)
       } else {
-        store.setRole('user')
+        // No verified role record in database -> unverified account, sign out
+        await signOut(auth)
+        store.setUser(null)
+        store.setRole(null)
       }
     } catch (e) {
-      console.error('Error fetching user role:', e)
-      store.setRole('user')
+      // Offline / network failure on reload:
+      // Zero-trust security policy: role cannot be verified while offline, so log out the user
+      console.warn('Security notice: Cannot verify role with cloud database while offline. Logging out.', e.message)
+      try {
+        await signOut(auth)
+      } catch (_) {}
+      store.setUser(null)
+      store.setRole(null)
     }
   } else {
+    store.setUser(null)
     store.setRole(null)
   }
 
@@ -138,18 +149,26 @@ router.beforeEach(async (to, from, next) => {
   const user = store.state.user
   const role = store.state.userRole
 
-  if (to.meta.requiresAuth && !user) {
-    next('/login')
-  } else if (to.meta.role && to.meta.role !== role && user) {
-    // If wrong role, redirect to their home
-    if (role === 'admin') next('/admin')
-    else next('/dashboard')
-  } else if (to.path === '/login' && user) {
-    if (role === 'admin') next('/admin')
-    else next('/dashboard')
-  } else {
-    next()
+  // 1. Route requires authentication
+  if (to.meta.requiresAuth) {
+    if (!user || !role) {
+      return next({ path: '/login', query: { redirect: to.fullPath } })
+    }
+    // 2. Strict Role verification
+    if (to.meta.role && to.meta.role !== role) {
+      if (role === 'admin') return next('/admin')
+      if (role === 'user') return next('/dashboard')
+      return next('/login')
+    }
   }
+
+  // 3. Prevent logged-in users from visiting /login or /register
+  if ((to.path === '/login' || to.path === '/register') && user && role) {
+    if (role === 'admin') return next('/admin')
+    return next('/dashboard')
+  }
+
+  next()
 })
 
 export default router

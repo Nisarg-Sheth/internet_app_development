@@ -17,6 +17,11 @@ const STORAGE_KEY_REVIEWS = 'ecoempower_reviews_v3'
 const STORAGE_KEY_SIGNUPS = 'ecoempower_signups_v3'
 const STORAGE_KEY_OFFLINE_QUEUE = 'ecoempower_offline_queue_v1'
 
+// Security: clean up any legacy user role key in localStorage
+try {
+  localStorage.removeItem('ecoempower_user_role')
+} catch (e) {}
+
 const safeParse = (key, fallback) => {
   try {
     const item = localStorage.getItem(key)
@@ -120,7 +125,7 @@ const state = reactive({
   wellnessCircles: hydrateCircles(safeParse(STORAGE_KEY_CIRCLES, mockWellnessCircles)),
   signups: safeParse(STORAGE_KEY_SIGNUPS, defaultSignups),
   offlineQueue: safeParse(STORAGE_KEY_OFFLINE_QUEUE, []),
-  isSimulatedOffline: false,
+  isOnline: typeof navigator !== 'undefined' ? navigator.onLine : true,
   user: null,
   userRole: null,
   isFirestoreSyncing: false,
@@ -228,6 +233,10 @@ export const useStore = () => {
       state.userRole = role
     },
 
+    setOnlineStatus: (status) => {
+      state.isOnline = !!status
+    },
+
     /**
      * Appointment Booking
      * Allows booking events and wellness circles at any date and time with conflict management.
@@ -291,8 +300,8 @@ export const useStore = () => {
         bookedAt: new Date().toISOString()
       }
 
-      // Check if real or simulated offline mode is active
-      const isOfflineMode = (typeof navigator !== 'undefined' && !navigator.onLine) || state.isSimulatedOffline
+      // Check if network is offline
+      const isOfflineMode = (typeof navigator !== 'undefined' && !navigator.onLine) || !state.isOnline
 
       if (isOfflineMode) {
         newSignup.id = 'offline-sgn-' + Date.now()
@@ -341,11 +350,15 @@ export const useStore = () => {
         state.signups.unshift(newSignup)
       }
 
+      const isQueuedOffline = newSignup.syncStatus === 'pending_sync'
       return {
         success: true,
+        offline: isQueuedOffline,
         conflict: false,
         signupId: newSignup.id,
-        message: `Successfully booked "${newSignup.activityTitle}" for ${targetDate}! (${newSignup.hours} hours logged)`
+        message: isQueuedOffline
+          ? `Booked in Offline Mode! Saved locally to Local Storage and queued for cloud synchronization.`
+          : `Successfully booked "${newSignup.activityTitle}" for ${targetDate}! (${newSignup.hours} hours logged)`
       }
     },
 
@@ -403,7 +416,7 @@ export const useStore = () => {
 
     // Youth Events Actions (Online-only for Admins)
     addYouthEvent: async (event) => {
-      const isOffline = (typeof navigator !== 'undefined' && !navigator.onLine) || state.isSimulatedOffline
+      const isOffline = (typeof navigator !== 'undefined' && !navigator.onLine) || !state.isOnline
       if (isOffline) {
         throw new Error('Offline modification rejected: Admin actions (creating/updating/deleting events and circles) require an active internet connection to avoid data conflicts. Offline queuing is restricted to user bookings.')
       }
@@ -418,7 +431,7 @@ export const useStore = () => {
     },
 
     updateYouthEvent: async (updatedEvent) => {
-      const isOffline = (typeof navigator !== 'undefined' && !navigator.onLine) || state.isSimulatedOffline
+      const isOffline = (typeof navigator !== 'undefined' && !navigator.onLine) || !state.isOnline
       if (isOffline) {
         throw new Error('Offline modification rejected: Admin actions (creating/updating/deleting events and circles) require an active internet connection to avoid data conflicts.')
       }
@@ -439,7 +452,7 @@ export const useStore = () => {
     },
 
     removeYouthEvent: async (id) => {
-      const isOffline = (typeof navigator !== 'undefined' && !navigator.onLine) || state.isSimulatedOffline
+      const isOffline = (typeof navigator !== 'undefined' && !navigator.onLine) || !state.isOnline
       if (isOffline) {
         throw new Error('Offline deletion rejected: Deleting events while offline is prohibited to prevent data corruption and orphaned attendee signups.')
       }
@@ -457,7 +470,7 @@ export const useStore = () => {
 
     // Wellness Circles Actions (Online-only for Admins)
     addWellnessCircle: async (circle) => {
-      const isOffline = (typeof navigator !== 'undefined' && !navigator.onLine) || state.isSimulatedOffline
+      const isOffline = (typeof navigator !== 'undefined' && !navigator.onLine) || !state.isOnline
       if (isOffline) {
         throw new Error('Offline modification rejected: Admin actions require an active internet connection to avoid data conflicts.')
       }
@@ -472,7 +485,7 @@ export const useStore = () => {
     },
 
     updateWellnessCircle: async (updatedCircle) => {
-      const isOffline = (typeof navigator !== 'undefined' && !navigator.onLine) || state.isSimulatedOffline
+      const isOffline = (typeof navigator !== 'undefined' && !navigator.onLine) || !state.isOnline
       if (isOffline) {
         throw new Error('Offline modification rejected: Admin actions require an active internet connection to avoid data conflicts.')
       }
@@ -493,7 +506,7 @@ export const useStore = () => {
     },
 
     removeWellnessCircle: async (id) => {
-      const isOffline = (typeof navigator !== 'undefined' && !navigator.onLine) || state.isSimulatedOffline
+      const isOffline = (typeof navigator !== 'undefined' && !navigator.onLine) || !state.isOnline
       if (isOffline) {
         throw new Error('Offline deletion rejected: Deleting peer circles while offline is prohibited to prevent data corruption.')
       }
@@ -520,18 +533,12 @@ export const useStore = () => {
       }
     },
 
-    // Offline Mode & Local Storage Feature Helpers
-    toggleSimulatedOffline: () => {
-      state.isSimulatedOffline = !state.isSimulatedOffline
-      return state.isSimulatedOffline
-    },
-
     syncOfflineQueue: async () => {
       if (state.offlineQueue.length === 0) {
         return { success: true, syncedCount: 0, message: 'Offline queue is empty. All records are synced.' }
       }
 
-      const isOffline = (typeof navigator !== 'undefined' && !navigator.onLine) || state.isSimulatedOffline
+      const isOffline = (typeof navigator !== 'undefined' && !navigator.onLine) || !state.isOnline
       if (isOffline) {
         throw new Error('Sync aborted: Network connection is offline. Please reconnect to sync pending bookings.')
       }
@@ -599,7 +606,6 @@ export const useStore = () => {
         totalBytes,
         totalKb: (totalBytes / 1024).toFixed(2),
         details,
-        isSimulatedOffline: state.isSimulatedOffline,
         offlineQueueLength: state.offlineQueue.length
       }
     },

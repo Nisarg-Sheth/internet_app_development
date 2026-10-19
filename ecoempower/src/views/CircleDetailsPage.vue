@@ -347,7 +347,7 @@ const handleBookSlot = async () => {
     if (res.conflict) {
       bookingError.value = res.message
     } else {
-      bookingSuccess.value = 'Your wellness circle session has been successfully booked!'
+      bookingSuccess.value = res.message || 'Your wellness circle session has been successfully booked!'
     }
   } catch (err) {
     bookingError.value = err.message || 'Failed to book slot.'
